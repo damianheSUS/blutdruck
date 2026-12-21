@@ -73,7 +73,32 @@ const Theme=(()=>{
     for(const [k,v] of Object.entries(t))root.style.setProperty(k,v);
     root.toggleAttribute('data-dark',dark);root.dataset.palette=p.key;root.style.colorScheme=dark?'dark':'light';
     root.toggleAttribute('data-hero-light',!dark&&!p.bold);
+    icons();
     document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',dark?getComputedStyle(root).getPropertyValue('--bg').trim()||'#111':'#f4ede4'));
+  }
+  // App-Symbol in der gewählten Farbe (Home-Bildschirm, Tab, installierte App)
+  function drawIcon(size,full){
+    const p=find(current.palette),t=tokens(p,false),c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+    if(!full){const r=size*.23;x.beginPath();x.roundRect?x.roundRect(0,0,size,size,r):x.rect(0,0,size,size);x.clip()}
+    const g=x.createLinearGradient(0,0,size,size);g.addColorStop(0,t['--hero-a']);g.addColorStop(1,t['--hero-b']);x.fillStyle=g;x.fillRect(0,0,size,size);
+    const w=x.createRadialGradient(0,size,0,0,size,size*.85);w.addColorStop(0,'rgba(243,167,124,.45)');w.addColorStop(1,'rgba(243,167,124,0)');x.fillStyle=w;x.fillRect(0,0,size,size);
+    const pad=full?.24:.17,sc=size*(1-2*pad)/24,o=size*pad;
+    x.strokeStyle=t['--hero-ink']||'#fff';x.lineWidth=sc*2.1;x.lineCap='round';x.lineJoin='round';x.beginPath();
+    [[3,12],[7,12],[9,7],[13,17],[15,12],[21,12]].forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](o+a*sc,o+b*sc));x.stroke();
+    return c.toDataURL('image/png');
+  }
+  let iconKey='',manifestUrl=null;
+  async function icons(){
+    const k=current.palette;if(k===iconKey)return;iconKey=k;
+    try{
+      const touch=drawIcon(180,true),fav=drawIcon(96,false);
+      document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href',touch);
+      document.querySelector('link[rel="icon"]')?.setAttribute('href',fav);
+      const link=document.querySelector('link[rel="manifest"]');if(!link)return;
+      const base=await (await fetch('manifest.webmanifest')).json(),root=new URL('./',location.href).href;
+      const m={...base,id:root,start_url:root,scope:root,theme_color:'#f4ede4',icons:[{src:drawIcon(192,false),sizes:'192x192',type:'image/png'},{src:drawIcon(512,false),sizes:'512x512',type:'image/png'},{src:drawIcon(512,true),sizes:'512x512',type:'image/png',purpose:'maskable'}]};
+      if(manifestUrl)URL.revokeObjectURL(manifestUrl);manifestUrl=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));link.href=manifestUrl;
+    }catch{}
   }
   function cache(){try{localStorage.setItem('bd-theme',JSON.stringify(current))}catch{}}
   // Sofort mit der zuletzt bekannten Palette starten (kein Aufblitzen), dann echte Einstellungen laden.
@@ -84,5 +109,5 @@ const Theme=(()=>{
   // Farben für den PDF-Bericht (immer hell, damit er gut druckt)
   function pdfColors(){const p=find(current.palette),F=p.f??1;return {brand:hex(p.h,p.s,p.bold?p.l:Math.min(p.l,40)),soft:hex(p.h,Math.round(40*F),93)}}
   const swatch=p=>{if(p.hex)return p.hex;const t=tokens(p,false);return `linear-gradient(135deg,${t['--hero-a']},${t['--hero-b']})`};
-  return {PALETTES,find,init,set,get:()=>({...current}),apply,pdfColors,swatch,tokens,isDark};
+  return {drawIcon,PALETTES,find,init,set,get:()=>({...current}),apply,pdfColors,swatch,tokens,isDark};
 })();

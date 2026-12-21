@@ -26,7 +26,7 @@ p{margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:13px}
 .iconbtn{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);cursor:pointer;flex:none;color:var(--ink)}
 
 /* Tabbar */
-#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);align-items:end;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);view-transition-name:tabbar}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);view-transition-name:tabbar}
 #tabbar>div{max-width:560px}
 #tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);padding:6px 0;cursor:pointer;min-height:48px}
 #tabbar button.active{color:var(--brand)}
@@ -376,3 +376,11 @@ h1{font-size:30px;letter-spacing:-.03em}
 .guide code{font-size:12.5px;background:var(--surface);border-radius:6px;padding:1px 5px}
 .bigcount{display:inline-block;animation:pop-in .5s cubic-bezier(.3,.7,.4,1.6) both}
 @media (prefers-reduced-motion:reduce){.ring .breath,.hero::after,#tabbar .fab.nudge::before{animation:none}.check .ico path{stroke-dashoffset:0}}
+
+/* Abhaken in der Designfarbe */
+.check[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.pillcard.done{background:linear-gradient(135deg,color-mix(in oklab,var(--brand) 12%,var(--surface)),var(--surface) 70%)}
+.pillcard.done .badge-ico{background:color-mix(in oklab,var(--brand) 16%,transparent);color:var(--brand)}
+.pillcard.done .check{background:linear-gradient(150deg,var(--hero-a),var(--hero-b));border-color:transparent;color:#fff;box-shadow:0 10px 22px -8px color-mix(in srgb,var(--hero-a) 70%,transparent)}
+.togglecard .check[aria-pressed=true]{background:var(--brand)}
+#tabbar button{font-size:10.5px}
