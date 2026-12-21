@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Blutdruck</title>
+<meta name="description" content="Blutdruck in Ruhe messen und dokumentieren. Ohne Konto, die Daten bleiben auf deinem Gerät.">
+<meta name="theme-color" content="#eef6f5">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Blutdruck"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon.png" type="image/png" sizes="96x96"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="vendor/inter/Inter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"></head>
+<body>
+<div class="app"><main id="content" aria-live="polite"></main></div>
+<nav id="tabbar" aria-label="Navigation" hidden>
+ <button data-go="heute"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>Heute</button>
+ <div class="fab-wrap"><button class="fab" data-measure="auto" aria-label="Messung starten"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+ <button data-go="verlauf"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg>Verlauf</button>
+ <button data-go="bericht"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Bericht</button>
+</nav>
+<div id="toast" role="status" popover="manual"></div>
+<dialog id="dialog" aria-label="Messung"><div id="sheet" class="sheet"></div></dialog>
+<script src="store.js" defer></script><script src="theme.js" defer></script><script src="motion.js" defer></script><script src="report.js" defer></script><script src="app.js" defer></script>
+</body></html>
