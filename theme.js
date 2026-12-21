@@ -58,11 +58,11 @@ const Theme=(()=>{
     if(dark)return {'--warn':'#f0a548','--warn-soft':'#2c2214','--ok':'#5fd39b','--ok-soft':'#16291f','--danger':'#f07b6d','--danger-soft':'#2e1a18','--shadow':'0 1px 2px rgba(0,0,0,.3)','--bg':T(h,18,7),'--surface':T(h,16,11),'--surface-2':T(h,15,14),'--ink':T(h,25,94),'--muted':T(h,10,66),'--line':T(h,14,20),
       '--brand':T(h,p.bold?70:72,p.bold?78:76),'--brand-ink':T(h,40,12),'--brand-soft':T(h,28,20),
       '--hero-a':T(h,34,17),'--hero-b':T(h2,36,26),'--hero-ink':'#ffffff','--hero-glow':`hsla(${h2},${Math.round(80*F)}%,75%,.28)`};
-    const base={'--warn':'#b45309','--warn-soft':'#fdf3e2','--ok':'#1f7a4d','--ok-soft':'#e5f5ec','--danger':'#c0392b','--danger-soft':'#fbeceb','--shadow':'0 1px 2px rgba(16,24,20,.04),0 8px 24px rgba(16,24,20,.06)','--surface':'#ffffff'};
-    if(p.bold)return {...base,'--bg':T(h,34,94),'--surface-2':T(h,34,96.5),'--ink':T(h,40,12),'--muted':T(h,10,42),'--line':T(h,26,89),
+    const base={'--warn':'#b45309','--warn-soft':'#fdf3e2','--ok':'#1f7a4d','--ok-soft':'#e5f5ec','--danger':'#c0392b','--danger-soft':'#fbeceb','--shadow':'0 1px 2px rgba(60,40,20,.04),0 10px 30px -8px rgba(60,40,20,.12)','--surface':'#fffdfa'};
+    if(p.bold)return {...base,'--bg':`color-mix(in oklab,#f6efe6 72%,${T(h,40,92)})`,'--surface-2':`color-mix(in oklab,#fbf6ef 70%,${T(h,34,96)})`,'--ink':T(h,40,12),'--muted':`color-mix(in oklab,#6b5d52 60%,${T(h,10,40)})`,'--line':`color-mix(in oklab,#ece3d8 70%,${T(h,26,89)})`,
       '--brand':hsl(h,s,l),'--brand-ink':'#ffffff','--brand-soft':T(h,55,94),
       '--hero-a':T(h,70,20),'--hero-b':T(h2,60,41),'--hero-ink':'#ffffff','--hero-glow':'rgba(140,220,255,.35)'};
-    return {...base,'--bg':T(h,42,94),'--surface-2':T(h,40,96.5),'--ink':T(h,35,13),'--muted':T(h,10,42),'--line':T(h,30,89),
+    return {...base,'--bg':`color-mix(in oklab,#f6efe6 70%,${T(h,42,92)})`,'--surface-2':`color-mix(in oklab,#fbf6ef 70%,${T(h,40,96)})`,'--ink':T(h,35,13),'--muted':`color-mix(in oklab,#6b5d52 60%,${T(h,10,40)})`,'--line':`color-mix(in oklab,#ece3d8 70%,${T(h,30,89)})`,
       '--brand':hsl(h,s,l),'--brand-ink':'#ffffff','--brand-soft':T(h,62,94),
       '--hero-a':T(h,78,88),'--hero-b':T(h2,74,90),'--hero-ink':T(h,45,16),'--hero-glow':'rgba(255,255,255,.7)'};
   }
@@ -73,7 +73,7 @@ const Theme=(()=>{
     for(const [k,v] of Object.entries(t))root.style.setProperty(k,v);
     root.toggleAttribute('data-dark',dark);root.dataset.palette=p.key;root.style.colorScheme=dark?'dark':'light';
     root.toggleAttribute('data-hero-light',!dark&&!p.bold);
-    document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',t['--bg']));
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',dark?getComputedStyle(root).getPropertyValue('--bg').trim()||'#111':'#f4ede4'));
   }
   function cache(){try{localStorage.setItem('bd-theme',JSON.stringify(current))}catch{}}
   // Sofort mit der zuletzt bekannten Palette starten (kein Aufblitzen), dann echte Einstellungen laden.

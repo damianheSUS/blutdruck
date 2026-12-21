@@ -21,7 +21,8 @@ const Report=(()=>{
   const avg=a=>a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):null;
   const av=rs=>rs.length?avg(rs.map(r=>r.sys))+'/'+avg(rs.map(r=>r.dia)):'–';
 
-  async function build({prefs,readings,intakes,from,to,colors}){
+  async function build({prefs,readings,intakes,taken,from,to,colors}){
+    const meds=prefs.meds||[];
     await lib();
     const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4',compress:true});
     let F='helvetica';
@@ -35,15 +36,14 @@ const Report=(()=>{
     const days=Math.round((to-from)/864e5)+1;
     const dayMap=new Map();for(const r of rs){const k=key(r.ts);if(!dayMap.has(k))dayMap.set(k,{m:[],a:[]});dayMap.get(k)[r.slot==='abend'?'a':'m'].push(r)}
     const morn=[...dayMap.values()].map(d=>d.m.at(-1)).filter(Boolean),eve=[...dayMap.values()].map(d=>d.a.at(-1)).filter(Boolean);
-    let taken=0;for(let x=new Date(from);x<=to;x.setDate(x.getDate()+1))if(intakes.has(key(x)))taken++;
+    let took=0;for(let x=new Date(from);x<=to;x.setDate(x.getDate()+1))if(intakes.has(key(x)))took++;
 
     // ---------- Kopf ----------
     let y=19;
     txt('BLUTDRUCK-BERICHT · HEIMMESSUNG',M,y,{size:7.5,style:'bold',color:BRAND,cs:.35});
     txt(prefs.name||'Blutdruck-Protokoll',M,y+9,{size:20,style:'bold'});
     txt([prefs.birthYear?'Jahrgang '+prefs.birthYear:'',dmy(from)+' – '+dmy(to)+' · '+days+(days===1?' Tag':' Tage')].filter(Boolean).join(' · '),M,y+15.5,{size:9.5,color:MUTED});
-    const med=[prefs.med,prefs.dose].filter(Boolean).join(' ');
-    const right=[[med?med+', 1× täglich '+(prefs.medTime||'morgens'):'', 'bold'],['Einnahme an '+taken+' von '+days+' Tagen','normal'],[prefs.device?prefs.device:'Oberarm, sitzend','normal'],[(prefs.medTime==='abends'?'Morgens':'Morgens vor der Tablette')+' gemessen','normal']].filter(l=>l[0]);
+    const right=[...meds.slice(0,3).map(m=>[[m.name,m.dose].filter(Boolean).join(' ')+', täglich '+m.time,'bold']),[meds.length?(meds.length>1?'Alle Medikamente an ':'Einnahme an ')+took+' von '+days+' Tagen':'','normal'],[prefs.device?prefs.device:'Oberarm, sitzend','normal'],[meds.some(m=>m.time==='morgens')?'Morgens vor der Tablette gemessen':'Morgens gemessen','normal']].filter(l=>l[0]);
     right.forEach(([s,st],i)=>txt(s,W-M,y+.5+i*4.6,{size:8.6,style:st,color:st==='bold'?INK:MUTED,align:'right'}));
     y=Math.max(y+20,y+.5+right.length*4.6);
     doc.setDrawColor(INK);doc.setLineWidth(.6);doc.line(M,y,W-M,y);
@@ -90,19 +90,20 @@ const Report=(()=>{
 
     // ---------- Tabelle ----------
     txt('Tageswerte',M,y,{size:11,style:'bold'});
-    const pk=k=>intakes.has(k);
+    const per=meds.length>1&&meds.length<=3;
+    const pk=k=>intakes.has(k)?'ja':taken?.get(k)&&meds.some(m=>taken.get(k)[m.id])?'teilweise':'–';
     const keys=[...new Set([...dayMap.keys()])].sort().reverse();
     const cell=r=>r?r.sys+'/'+r.dia:'–';
     const body=keys.map(k=>{const d=dayMap.get(k),m=d.m.at(-1),a=d.a.at(-1),dt=new Date(k+'T12:00');
-      return {k,m,a,row:[wd(dt)+' '+dmy(dt),m?hm(m.ts):'',cell(m),m?.pulse||'',a?hm(a.ts):'',a?cell(a):'',a?.pulse||'',pk(k)?'ja':'–',[...d.m,...d.a].map(r=>r.note).filter(Boolean).join('; ')]}});
+      return {k,m,a,row:[wd(dt)+' '+dmy(dt),m?hm(m.ts):'',cell(m),m?.pulse||'',a?hm(a.ts):'',a?cell(a):'',a?.pulse||'',...(per?meds.map(m=>taken?.get(k)?.[m.id]?'ja':'–'):[meds.length?pk(k):'']),[...d.m,...d.a].map(r=>r.note).filter(Boolean).join('; ')]}});
     doc.autoTable({
       startY:y+3,margin:{left:M,right:M,bottom:18,top:16},
-      head:[['Datum','Morgens','','Puls','Abends','','Puls',prefs.med||'Tablette','Notiz']],
+      head:[['Datum','Morgens','','Puls','Abends','','Puls',...(per?meds.map(m=>m.name):[meds.length===1?meds[0].name:'Tabletten']),'Notiz']],
       body:body.map(b=>b.row),
       theme:'plain',
       styles:{font:F,fontSize:8.4,textColor:INK,cellPadding:{top:1.7,bottom:1.7,left:1.6,right:1.6},lineColor:LINE,lineWidth:{bottom:.15},valign:'middle'},
       headStyles:{fontSize:6.8,fontStyle:'bold',textColor:MUTED,lineWidth:{bottom:.35},lineColor:INK},
-      columnStyles:{0:{cellWidth:24},1:{cellWidth:17.5,textColor:MUTED},2:{cellWidth:15},3:{cellWidth:11},4:{cellWidth:17.5,textColor:MUTED},5:{cellWidth:15},6:{cellWidth:11},7:{cellWidth:19},8:{cellWidth:'auto',textColor:MUTED,fontSize:7.6}},
+      columnStyles:{0:{cellWidth:24},1:{cellWidth:17.5,textColor:MUTED},2:{cellWidth:15},3:{cellWidth:11},4:{cellWidth:17.5,textColor:MUTED},5:{cellWidth:15},6:{cellWidth:11},...Object.fromEntries((per?meds:[0]).map((_,i)=>[7+i,{cellWidth:per?17:19}])),[8+(per?meds.length-1:0)]:{cellWidth:'auto',textColor:MUTED,fontSize:7.6}},
       didParseCell:h=>{if(h.section==='head'){h.cell.text=h.cell.text.map(t=>t.toUpperCase());return}
         const b=body[h.row.index];if(!b)return;
         if(h.column.index===2&&b.m&&!ok(b.m))h.cell.styles.fontStyle='bold';

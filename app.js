@@ -40,12 +40,22 @@ const wdShort=d=>new Date(d).toLocaleDateString('de-DE',{weekday:'short'}).repla
 const slotFor=d=>new Date(d).getHours()<14?'morgen':'abend';
 
 // ---------- Zustand ----------
-let prefs=null,readings=[],intakes=new Set(),intakeTs={},view='heute',range=30,report={from:null,to:null,preset:30};
+let prefs=null,readings=[],taken=new Map(),intakes=new Set(),view='heute',range=30,report={from:null,to:null,preset:30};
 async function load(){
   prefs=await Store.getPrefs();readings=await Store.readings();
-  const ins=await Store.intakes();intakes=new Set(ins.map(i=>i.date));intakeTs=Object.fromEntries(ins.map(i=>[i.date,i.ts]));
+  // Frühere Version: ein Medikament in prefs.med/dose/medTime
+  if(!Array.isArray(prefs.meds)){const old=prefs.med===undefined?{name:'Ramipril',dose:'5 mg',time:'morgens'}:prefs.med?{name:prefs.med,dose:prefs.dose||'',time:prefs.medTime||'morgens'}:null;prefs=await Store.setPrefs({meds:old?[{id:'m1',...old}]:[]})}
+  const ins=await Store.intakes(),first=prefs.meds[0]?.id||'m1';
+  taken=new Map(ins.map(i=>[i.date,i.meds||{[first]:i.ts}]));recalc();
 }
-const medLabel=()=>[prefs.med,prefs.dose].filter(Boolean).join(' ')||'Tablette';
+// intakes = Tage, an denen alle Medikamente abgehakt sind (für Bericht, Verlauf, Serie)
+function recalc(){const ids=prefs.meds.map(m=>m.id);intakes=new Set([...taken].filter(([,m])=>ids.length&&ids.every(id=>m[id])).map(([d])=>d))}
+const isTaken=(date,id)=>!!taken.get(date)?.[id];
+async function setTaken(date,id,on,when=new Date()){const m={...(taken.get(date)||{})};if(on)m[id]=when.toISOString();else delete m[id];await Store.putIntake(date,m);if(Object.keys(m).length)taken.set(date,m);else taken.delete(date);recalc()}
+const medName=m=>[m.name,m.dose].filter(Boolean).join(' ')||'Medikament';
+const medsLabel=()=>prefs.meds.length===1?medName(prefs.meds[0]):prefs.meds.length?'Medikamente':'Tabletten';
+const TIMES=['morgens','mittags','abends','zur Nacht'];
+const medsFor=slot=>prefs.meds.filter(m=>slot==='abend'?m.time==='abends'||m.time==='zur Nacht':m.time==='morgens'||m.time==='mittags');
 const val=r=>r?r.sys+'/'+r.dia:'–';
 const avg=a=>a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):null;
 const avgVal=rs=>rs.length?avg(rs.map(r=>r.sys))+'/'+avg(rs.map(r=>r.dia)):'–';
@@ -66,6 +76,7 @@ const every=()=>+(prefs.every??1);
 function lastMorningBefore(day){for(let i=readings.length-1;i>=0;i--){const r=readings[i];if(r.slot==='morgen'&&new Date(r.ts)<day)return r}return null}
 function nextDue(){const e=every();if(!e)return null;const l=lastMorningBefore(today());if(!l)return today();const d=addDays(fromKey(dayKey(l.ts)),e);return d<today()?today():d}
 const RHYTHM=[[1,'Täglich'],[2,'Alle 2 Tage'],[3,'Alle 3 Tage'],[7,'Einmal pro Woche'],[0,'Nach Bedarf']];
+function intakeStreak(id){let n=0,d=today();if(!isTaken(dayKey(d),id))d=addDays(d,-1);while(isTaken(dayKey(d),id)){n++;d=addDays(d,-1)}return n}
 function lastMornings(n){return readings.filter(r=>r.slot==='morgen').slice(-n)}
 
 // ---------- Hilfen ----------
@@ -103,10 +114,10 @@ function welcomeView(){
   <p class="note">Diese App dokumentiert und zeigt deine Werte. Sie stellt keine Diagnose und ersetzt keine ärztliche Beratung. Zielwerte bitte mit deinem Arzt abstimmen.</p>
   </section>`;
 }
-function bindWelcome(){$('#setupForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);prefs=await Store.setPrefs({setup:1,name:f.get('name').trim(),med:f.get('med').trim(),dose:f.get('dose').trim()});Motion.tap(true);Motion.go(()=>{view='heute';render()})}}
+function bindWelcome(){$('#setupForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const med=f.get('med').trim();prefs=await Store.setPrefs({setup:1,name:f.get('name').trim(),meds:med?[{id:'m1',name:med,dose:f.get('dose').trim(),time:'morgens'}]:[]});Motion.tap(true);Motion.go(()=>{view='heute';render()})}}
 
 function todayView(){
-  const k=dayKey(new Date()),d=byDay().get(k)||{},m=d.morgen,a=d.abend,taken=intakes.has(k);
+  const k=dayKey(new Date()),d=byDay().get(k)||{},m=d.morgen,a=d.abend;
   const daily=every()===1,last7=daily?morningsBetween(addDays(today(),-6),today()):lastMornings(7),inT=last7.filter(inTarget).length;
   const due=nextDue(),rest=!m&&!daily&&readings.length&&!(due&&due<=today()),prev=rest&&lastMorningBefore(addDays(today(),1));
   const j=m&&judge(m);
@@ -118,23 +129,26 @@ function todayView(){
     <button class="btn light" data-measure="morgen">Morgenmessung starten</button>`;
   const week=[...Array(7)].map((_,i)=>{const day=addDays(today(),i-6),e=byDay().get(dayKey(day))?.morgen,isT=i===6;
     return `<div><span>${wdShort(day)}</span><i class="${e?(inTarget(e)?'ok':'warn'):daily?'':'free'}${isT?' today':''}" title="${e?val(e):'keine Messung'}"></i><small>${e?e.sys:''}</small></div>`}).join('');
-  return `<header class="pagehead"><div class="ph-text"><div class="ph-sub">${fmtLong(new Date())}</div><h1>${greet()}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
-  <section class="hero"><div class="hero-label">${m?'Heute morgen · '+timeOf(m.ts):rest&&prev?'Letzte Messung · '+fmtShort(prev.ts):'Heute morgen'}</div>${hero}
+  return `<header class="pagehead"><div class="ph-text"><div class="ph-sub">${icon(new Date().getHours()<17?'sun':'moon')}${fmtLong(new Date())}</div><h1>${greet()}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
+  <section class="hero"><svg class="hero-ecg" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62 H150 l9 -14 l10 30 l12 -58 l13 52 l9 -18 l7 8 H400"/></svg><span class="hero-heart" aria-hidden="true">${icon('heart')}</span><div class="hero-label">${m?'Heute morgen · '+timeOf(m.ts):rest&&prev?'Letzte Messung · '+fmtShort(prev.ts):'Heute morgen'}</div>${hero}
    <div class="hero-stats"><div><span>${daily?'Ø 7 Tage':'Ø letzte '+(last7.length||7)+' Werte'}</span><b>${avgVal(last7)}</b></div><div><span>Im Ziel</span><b>${last7.length?inT+' von '+last7.length+(daily?' Tagen':' Werten'):'–'}</b></div></div></section>
-  <section class="panel pillcard"><div class="badge-ico">${icon('pill')}</div><div class="main"><b>${esc(medLabel())}</b><small>${taken?'Heute eingenommen'+(intakeTs[k]?' · '+timeOf(intakeTs[k]):''):'Täglich '+esc(prefs.medTime||'morgens')+(prefs.medTime==='abends'?'':' nach dem Messen')}</small></div>
-   <button class="check" id="pillBtn" aria-pressed="${taken}" aria-label="${esc(medLabel())} heute eingenommen">${icon('check')}</button></section>
+  ${prefs.meds.length?prefs.meds.map(md=>pillCard(md,k)).join(''):`<button class="panel rowbtn" data-go="settings"><div class="tag">${icon('pill')}</div><div class="main"><b>Medikament eintragen</b><small>Dann kannst du die Einnahme jeden Tag abhaken</small></div>${icon('chev','ico chev')}</button>`}
   <button class="panel rowbtn" data-measure="abend"><div class="tag">${icon('moon')}</div><div class="main">${a?`<b>Abends · <span class="num">${val(a)}</span></b><small>${timeOf(a.ts)}${a.pulse?' · Puls '+a.pulse:''} · ${judge(a).text}</small>`:`<b>Abendmessung</b><small>Optional, zum Beispiel in der Messwoche vor dem Arzttermin</small>`}</div>${icon('chev','ico chev')}</button>
   <section class="panel"><div class="panel-head"><h2>Diese Woche</h2><span>${daily?'dokumentiert '+last7.length+' von 7':(()=>{const n=morningsBetween(addDays(today(),-6),today()).length;return n===1?'1 Messung':n+' Messungen'})()}</span></div><div class="week">${week}</div></section>`;
 }
+const pillSub=(md,k)=>isTaken(k,md.id)?'Heute eingenommen · '+timeOf(taken.get(k)[md.id]):'Täglich '+esc(md.time)+(md.time==='morgens'?' nach dem Messen':'');
+function pillCard(md,k){const on=isTaken(k,md.id),streak=intakeStreak(md.id)>=2?intakeStreak(md.id):0;
+  return `<section class="panel pillcard${on?' done':''}"><div class="badge-ico">${icon('pill')}</div><div class="main"><b>${esc(medName(md))}</b><small>${pillSub(md,k)}</small></div>
+   <button class="check" data-pill="${md.id}" aria-pressed="${on}" aria-label="${esc(medName(md))} heute eingenommen">${icon('check')}</button>${streak?`<span class="streak">${streak} Tage am Stück</span>`:''}</section>`}
 function bindToday(){
-  $('#pillBtn').onclick=async e=>{const k=dayKey(new Date()),on=!intakes.has(k);await Store.setIntake(k,on);if(on){intakes.add(k);intakeTs[k]=new Date().toISOString()}else intakes.delete(k);Motion.tap(on);
-    const b=e.currentTarget;b.setAttribute('aria-pressed',on);b.parentElement.querySelector('small').textContent=on?'Heute eingenommen · '+timeOf(new Date()):'Täglich '+(prefs.medTime||'morgens')+(prefs.medTime==='abends'?'':' nach dem Messen');if(on)toast(medLabel()+' abgehakt')};
+  $$('[data-pill]').forEach(b=>b.onclick=async()=>{const k=dayKey(new Date()),md=prefs.meds.find(x=>x.id===b.dataset.pill),on=!isTaken(k,md.id);await setTaken(k,md.id,on);Motion.tap(on);
+    b.setAttribute('aria-pressed',on);b.closest('.pillcard').classList.toggle('done',on);b.parentElement.querySelector('small').textContent=pillSub(md,k);if(on)toast(medName(md)+' abgehakt')});
 }
 
 function historyView(){
   const from=addDays(today(),-(range-1)),rs=readings.filter(r=>new Date(r.ts)>=from),ms=morningsBetween(from,today());
   const rows=rs.slice().reverse().map(r=>{const j=judge(r),k=dayKey(r.ts),isT=k===dayKey(new Date()),isY=k===dayKey(addDays(today(),-1));
-    return `<button class="row" data-id="${r.id}"><span class="tag">${icon(r.slot==='abend'?'moon':'sun')}</span><span class="main"><b>${isT?'Heute':isY?'Gestern':fmtShort(r.ts)}</b><small>${timeOf(r.ts)}${r.pulse?' · Puls '+r.pulse:''}${r.slot==='morgen'&&intakes.has(k)?' · '+esc(prefs.med||'Tablette')+' ✓':''}${r.note?' · '+esc(r.note):''}</small></span><span class="val">${val(r)}<small class="${j.cls}">${j.key==='ok'?'im Ziel':j.text.replace(' über dem Ziel','').toLowerCase()}</small></span></button>`}).join('');
+    return `<button class="row" data-id="${r.id}"><span class="tag">${icon(r.slot==='abend'?'moon':'sun')}</span><span class="main"><b>${isT?'Heute':isY?'Gestern':fmtShort(r.ts)}</b><small>${timeOf(r.ts)}${r.pulse?' · Puls '+r.pulse:''}${r.slot==='morgen'&&intakes.has(k)?' · '+esc(prefs.meds.length===1?prefs.meds[0].name:'Tabletten')+' ✓':''}${r.note?' · '+esc(r.note):''}</small></span><span class="val">${val(r)}<small class="${j.cls}">${j.key==='ok'?'im Ziel':j.text.replace(' über dem Ziel','').toLowerCase()}</small></span></button>`}).join('');
   return `<header class="pagehead"><div class="ph-text"><h1>Verlauf</h1><p>Zielbereich unter ${prefs.targetSys}/${prefs.targetDia} mmHg</p></div><button class="btn small" id="backfill">${icon('plus')}Nachtragen</button></header>
   ${seg('range',[[7,'7 Tage'],[30,'30 Tage'],[90,'90 Tage']],range)}
   <section class="panel"><div class="kpis plain" style="margin-bottom:12px"><div><span>Ø morgens</span><b data-count>${avgVal(ms)}</b></div><div><span>Im Ziel</span><b>${ms.length?Math.round(ms.filter(inTarget).length/ms.length*100)+' %':'–'}</b></div></div>
@@ -191,13 +205,17 @@ function bindReport(){
   $$('input[name=preset]').forEach(i=>i.onchange=()=>{report.preset=i.value==='all'?'all':+i.value;render()});
   const custom=()=>{const f=$('#rFrom').value,t=$('#rTo').value;if(!f||!t)return;report={preset:'custom',from:f<=t?f:t,to:f<=t?t:f};render()};
   $('#rFrom').onchange=custom;$('#rTo').onchange=custom;
-  $('#makePdf').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const [from,to]=reportRange();await Report.share({prefs,readings,intakes,from,to,colors:Theme.pdfColors()})}catch(err){console.error(err);toast('Der Bericht konnte nicht erstellt werden.',true)}finally{b.disabled=false}};
+  $('#makePdf').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const [from,to]=reportRange();await Report.share({prefs,readings,intakes,taken,from,to,colors:Theme.pdfColors()})}catch(err){console.error(err);toast('Der Bericht konnte nicht erstellt werden.',true)}finally{b.disabled=false}};
 }
 
 function settingsView(){
   const cur=Theme.get().palette||'blaugruen',main=Theme.PALETTES.filter(p=>!p.hex),more=Theme.PALETTES.filter(p=>p.hex),sel=Theme.find(cur);
   const radio=p=>`<input type="radio" name="palette" value="${p.key}" ${p.key===sel.key?'checked':''}>`;
   return `<header class="pagehead"><button class="iconbtn" data-go="heute" aria-label="Zurück">${icon('back')}</button><div class="ph-text" style="flex:1"><h1>Einstellungen</h1></div></header>
+  <section class="panel"><div class="panel-head"><h2>Medikamente</h2></div>
+   <div class="list">${prefs.meds.map(md=>`<button class="row" data-med="${md.id}"><span class="tag">${icon('pill')}</span><span class="main"><b>${esc(medName(md))}</b><small>Täglich ${esc(md.time)}</small></span>${icon('chev','ico chev')}</button>`).join('')}</div>
+   <button class="btn wide" id="addMed" style="margin-top:${prefs.meds.length?14:0}px">${icon('plus')}Medikament hinzufügen</button>
+  </section>
   <section class="panel"><h2 style="margin-bottom:14px">Farbe</h2>
    <div class="palettes">${main.map(p=>`<label class="palette">${radio(p)}<i style="background:${Theme.swatch(p)}"></i><span>${p.name}</span></label>`).join('')}</div>
    <div class="swatchhead"><span>Farbtafel</span><b id="swatchName">${sel.hex?esc(sel.name):''}</b></div>
@@ -207,9 +225,6 @@ function settingsView(){
   <form class="panel" id="prefForm"><h2 style="margin-bottom:14px">Für den Bericht</h2>
    <div class="formgrid"><div class="field"><label for="pName">Name</label><input id="pName" name="name" value="${esc(prefs.name)}" autocomplete="name"></div>
    <div class="field"><label for="pBirth">Geburtsjahr</label><input id="pBirth" name="birthYear" inputmode="numeric" maxlength="4" value="${esc(prefs.birthYear)}"></div></div>
-   <div class="formgrid"><div class="field"><label for="pMed">Medikament</label><input id="pMed" name="med" value="${esc(prefs.med)}"></div>
-   <div class="field"><label for="pDose">Dosis</label><input id="pDose" name="dose" value="${esc(prefs.dose)}"></div></div>
-   <div class="field"><label for="pMedTime">Einnahme</label><select id="pMedTime" name="medTime">${['morgens','abends'].map(v=>`<option ${prefs.medTime===v?'selected':''}>${v}</option>`).join('')}</select></div>
    <div class="field"><label for="pDevice">Messgerät</label><input id="pDevice" name="device" value="${esc(prefs.device)}" placeholder="z. B. Omron X2+ Connect, Oberarm"></div>
    <h2 style="margin:6px 0 4px">Zielbereich</h2><p class="muted small">Im Ziel heißt: unter diesen Werten. Bitte mit deinem Arzt festlegen.</p>
    <div class="formgrid"><div class="field"><label for="pTs">Systolisch unter</label><input id="pTs" name="targetSys" inputmode="numeric" value="${prefs.targetSys}"></div>
@@ -233,6 +248,8 @@ function bindSettings(){
     if(t.name==='every')v=+v;else if(['targetSys','targetDia','restSec','pauseSec'].includes(t.name)){v=parseInt(v,10);const lim={targetSys:[90,200],targetDia:[50,130],restSec:[30,900],pauseSec:[15,300]}[t.name];if(!(v>=lim[0]&&v<=lim[1])){toast('Bitte einen Wert zwischen '+lim[0]+' und '+lim[1]+' eingeben.',true);t.value=prefs[t.name];return}}
     prefs=await Store.setPrefs({[t.name]:v});toast('Gespeichert')};
   $('#prefForm').onsubmit=e=>e.preventDefault();
+  $('#addMed').onclick=()=>medSheet(null);
+  $$('[data-med]').forEach(b=>b.onclick=()=>medSheet(prefs.meds.find(m=>m.id===b.dataset.med)));
   $('#backup').onclick=async()=>{const data=await Store.exportAll(),blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),name='Blutdruck-Sicherung-'+dayKey(new Date())+'.json',f=new File([blob],name,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Blutdruck-Sicherung'});return}catch(e){if(e.name==='AbortError')return}}
     download(blob,name)};
@@ -261,6 +278,19 @@ function detailSheet(r){
   $('#dDel').onclick=async e=>{if(!confirmTwice(e.currentTarget,'Wirklich löschen?'))return;await Store.deleteReading(r.id);readings=readings.filter(x=>x.id!==r.id);closeSheet();render();toast('Messung gelöscht')};
 }
 
+function medSheet(md){
+  const isNew=!md;md=md||{id:'m'+Date.now().toString(36),name:'',dose:'',time:'morgens'};
+  openSheet(`<div class="steplabel"><b>${isNew?'Neues Medikament':'Medikament'}</b><button class="closebtn" data-close>Abbrechen</button></div>
+  <form id="medForm"><div class="field"><label for="mdName">Name</label><input id="mdName" name="name" value="${esc(md.name)}" placeholder="z. B. Ramipril" autocomplete="off" required></div>
+  <div class="field"><label for="mdDose">Dosis</label><input id="mdDose" name="dose" value="${esc(md.dose)}" placeholder="z. B. 5 mg"></div>
+  <div class="field"><span>Wann?</span>${seg('time',TIMES.map(t=>[t,t[0].toUpperCase()+t.slice(1)]),md.time,'inset')}</div>
+  <div class="sheet-actions">${isNew?'':`<button type="button" class="btn danger" id="mdDel">${icon('trash')}Entfernen</button>`}<button class="btn primary" type="submit">Speichern</button></div></form>`);
+  if(isNew)setTimeout(()=>$('#mdName')?.focus(),300);
+  $('#medForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),x={...md,name:f.get('name').trim(),dose:f.get('dose').trim(),time:f.get('time')||'morgens'};if(!x.name)return;
+    const meds=isNew?[...prefs.meds,x]:prefs.meds.map(m=>m.id===x.id?x:m);prefs=await Store.setPrefs({meds});recalc();closeSheet();render();toast(isNew?medName(x)+' hinzugefügt':'Gespeichert')};
+  const del=$('#mdDel');if(del)del.onclick=async e=>{if(!confirmTwice(e.currentTarget,'Wirklich entfernen?'))return;prefs=await Store.setPrefs({meds:prefs.meds.filter(m=>m.id!==md.id)});recalc();closeSheet();render();toast(medName(md)+' entfernt')};
+}
+
 // ---------- Geführte Messung ----------
 // Ablauf nach Deutscher Hochdruckliga: Ruhephase, drei Messungen mit Pause, gewertet wird der Mittelwert aus 2. und 3.
 const Measure=(()=>{
@@ -269,7 +299,7 @@ const Measure=(()=>{
   const bar=()=>{const p={rest:0,m1:1,m2:2,m3:3,result:4,quick:1}[st.step]??(st.n+1);return `<div class="progress">${[0,1,2,3,4].map(i=>`<i class="${i<=p?'on':''}"></i>`).join('')}</div>`};
   function start(slot){
     const last=readings.filter(r=>r.slot===slot).slice(-1)[0]||readings.slice(-1)[0],base=last?[last.sys,last.dia,last.pulse||70]:[125,80,70];
-    st={slot,step:'rest',i:0,n:0,vals:[base.slice(),base.slice(),base.slice()],taken:intakes.has(dayKey(new Date())),note:'',when:null,ends:Date.now()+prefs.restSec*1000,total:prefs.restSec};
+    st={slot,step:'rest',i:0,n:0,vals:[base.slice(),base.slice(),base.slice()],picks:{},note:'',when:null,ends:Date.now()+prefs.restSec*1000,total:prefs.restSec};
     draw();
   }
   function stop(){clearInterval(timer);timer=null}
@@ -313,13 +343,13 @@ const Measure=(()=>{
       ${seg('qslot',[['morgen','Morgens'],['abend','Abends']],st.slot,'inset')}${dials(st.vals[0])}
       <button class="btn primary big" id="mNext">Weiter</button></div>`;
     }else{
-      const v=result(),r={sys:v[0],dia:v[1],pulse:v[2]},j=judge(r),wk=dayKey(st.when||new Date());if(st.pillDay!==wk){st.pillDay=wk;st.taken=intakes.has(wk)}
+      const v=result(),r={sys:v[0],dia:v[1],pulse:v[2]},j=judge(r),wk=dayKey(st.when||new Date()),due=medsFor(st.slot);if(st.pillDay!==wk||st.pillSlot!==st.slot){st.pillDay=wk;st.pillSlot=st.slot;st.picks=Object.fromEntries(due.map(x=>[x.id,isTaken(wk,x.id)]))}
       h=head(slotTxt+' · Ergebnis')+`<div class="stepbody"><h2>${st.slot==='abend'?'Dein Abendwert':'Dein Morgenwert'}</h2><p class="lead">${st.quick?'Einzelwert':'Mittelwert aus 2. und 3. Messung'}</p>
       <div class="result"><b>${v[0]}/${v[1]}</b><span>mmHg</span></div>
       <div class="state ${j.cls}"><i class="dot"></i>${j.text}${v[2]?' · Puls '+v[2]:''}</div>
       ${st.quick?'':`<div class="singles">${st.vals.map((x,i)=>`<span class="${i===0?'off':''}">${i+1}. ${x[0]}/${x[1]}</span>`).join('')}</div>`}
       ${j.key==='high'?`<p class="note" style="margin:0 0 14px">Ein sehr hoher Wert. Wenn du dich unwohl fühlst oder der Wert so bleibt, hol dir ärztlichen Rat.</p>`:''}
-      ${st.slot==='morgen'&&prefs.medTime!=='abends'?`<button class="togglecard" id="mPill"><span class="check" aria-pressed="${st.taken}">${icon('check')}</span><span class="main"><b>${esc(medLabel())} eingenommen</b><small>${wk===dayKey(new Date())?'Gleich mit abhaken':'Am '+fmtShort(fromKey(wk))}</small></span></button>`:''}
+      ${due.map(x=>`<button class="togglecard" data-pick="${x.id}"><span class="check" aria-pressed="${!!st.picks[x.id]}">${icon('check')}</span><span class="main"><b>${esc(medName(x))} eingenommen</b><small>${wk===dayKey(new Date())?'Gleich mit abhaken':'Am '+fmtShort(fromKey(wk))}</small></span></button>`).join('')}
       <div class="field"><label for="mNote">Notiz (optional)</label><input id="mNote" value="${esc(st.note)}" placeholder="z. B. schlecht geschlafen"></div>
       <button class="btn primary big" id="mSave">Speichern</button></div>`;
     }
@@ -339,7 +369,7 @@ const Measure=(()=>{
     $$('input[name=qslot]').forEach(i=>i.onchange=()=>{st.slot=i.value});
     const qt=$('#qTime');if(qt)qt.onchange=()=>{if(qt.value){st.slot=+qt.value.slice(0,2)<14?'morgen':'abend';const r=$(`input[name=qslot][value=${st.slot}]`);if(r)r.checked=true}};
     const q=$('#mQuick');if(q)q.onclick=()=>{st.step='quick';st.quick=true;draw()};
-    const p=$('#mPill');if(p)p.onclick=()=>{st.taken=!st.taken;p.querySelector('.check').setAttribute('aria-pressed',st.taken);Motion.tap(st.taken)};
+    $$('[data-pick]').forEach(p=>p.onclick=()=>{const id=p.dataset.pick;st.picks[id]=!st.picks[id];p.querySelector('.check').setAttribute('aria-pressed',st.picks[id]);Motion.tap(st.picks[id])});
     const n=$('#mNote');if(n)n.oninput=()=>{st.note=n.value};
     const sv=$('#mSave');if(sv)sv.onclick=save;
   }
@@ -347,7 +377,7 @@ const Measure=(()=>{
     const v=result(),when=st.when||new Date(),singles=st.quick?[st.vals[0]]:st.vals;
     const r=await Store.addReading({ts:when.toISOString(),slot:st.slot,sys:v[0],dia:v[1],pulse:v[2]||null,singles,note:st.note.trim()});
     readings.push(r);readings.sort((a,b)=>a.ts<b.ts?-1:1);
-    const k=dayKey(when);if($('#mPill')){if(st.taken&&!intakes.has(k)){await Store.setIntake(k,true);intakes.add(k);intakeTs[k]=when.toISOString()}else if(!st.taken&&intakes.has(k)){await Store.setIntake(k,false);intakes.delete(k)}}
+    const k=dayKey(when);for(const [id,on] of Object.entries(st.picks||{}))if(on!==isTaken(k,id))await setTaken(k,id,on,st.backfill?when:new Date());
     Motion.tap(true);closeSheet();const back=st.backfill;Motion.go(()=>{view=back?'verlauf':'heute';render()});toast((back?'Nachgetragen: ':'Gespeichert: ')+v[0]+'/'+v[1]);
   }
   function backfill(){start('morgen');stop();const y=addDays(new Date(),-1);y.setHours(7,30,0,0);st.when=y;st.step='quick';st.quick=true;st.backfill=true;draw()}
