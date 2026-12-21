@@ -1,10 +1,9 @@
 /* =====================================================================
    Editorial: ein Tagesblatt für den Blutdruck.
-   Antonio für Zahlen und Titel, Inter für Text. Viel Weißraum, feine Linien,
+   Inter in schwerem Schnitt für Zahlen und Titel, normal für Text. Viel Weißraum, feine Linien,
    eine kräftige Farbfläche pro Seite. Farben kommen weiter aus theme.js.
    ===================================================================== */
-@font-face{font-family:"Antonio";src:url("vendor/antonio/Antonio.woff2") format("woff2");font-weight:100 700;font-style:normal;font-display:swap}
-:root{--display:"Antonio","Inter",system-ui,sans-serif;--radius:26px;--hair:color-mix(in srgb,var(--ink) 12%,transparent);--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.4,.5,1)}
+:root{--display:"Inter",system-ui,sans-serif;--radius:26px;--hair:color-mix(in srgb,var(--ink) 12%,transparent);--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.4,.5,1)}
 
 /* Papier: ruhiger Grund mit feinem Korn */
 body{background:var(--bg);font-size:15.5px;line-height:1.5}
@@ -89,7 +88,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;op
 [data-roll].rolled .odo>span{transform:translateY(calc(var(--d)*-1em))}
 .odo-s{display:inline-block;line-height:1;opacity:.55;transform:skewX(-6deg)}
 
-/* ---------- Zahlen überall in Antonio ---------- */
+/* ---------- Zahlen überall in der Titelschrift ---------- */
 .kpis b,.week small,.row .val,.cd,.result b,.dial input,.ring b,.bv-num b,.cmp b,.fx b,.bigcount,.mwgrid span,.badge b+small,.streak,.singles span,.tk b{font-family:var(--display)}
 .kpis b{font-size:34px;font-weight:600;letter-spacing:0;line-height:1.05}
 .kpis.plain b{font-size:44px}
@@ -166,3 +165,23 @@ input,select,textarea{border-radius:16px}
 
 @media (max-width:360px){.pagehead h1{font-size:52px}.hero-value b{font-size:84px}}
 @media (prefers-reduced-motion:reduce){.tk{animation:none}.ln>span,.kicker::after{animation:none}.odo>span{transition:none}.hero,.pagehead h1{animation:none}}
+
+/* Inter als Titelschrift: schwer, eng, gemischte Schreibweise */
+.display,.pagehead h1{text-transform:none;font-weight:800;letter-spacing:-.055em;line-height:.95}
+.pagehead h1{font-size:52px}
+.masthead h1{font-size:clamp(44px,13.5vw,64px)}
+.welcome h1{font-size:clamp(46px,14vw,70px)}
+.hero-value b{font-weight:800;letter-spacing:-.06em;font-size:clamp(66px,21vw,92px)}
+.hero-title{text-transform:none;font-weight:800;letter-spacing:-.05em;font-size:clamp(38px,11vw,48px);line-height:1}
+.hero-stats b{font-weight:750;letter-spacing:-.04em;font-size:22px}
+.kpis b{font-weight:800;letter-spacing:-.045em;font-size:28px}.kpis.plain b{font-size:36px}
+.row .val{font-weight:750;letter-spacing:-.035em;font-size:20px}
+.result b{font-weight:800;letter-spacing:-.06em;font-size:clamp(70px,22vw,96px)}
+.dial input{font-weight:800;letter-spacing:-.04em;font-size:40px}
+.ring b{font-weight:800;letter-spacing:-.05em;font-size:52px}
+.bv-num b{font-weight:800;letter-spacing:-.06em;font-size:min(40vw,200px)}
+.week small,.cd,.cmp b,.fx b,.singles span,.streak,.mwgrid span{font-weight:700;letter-spacing:-.02em}
+.week small{font-size:13px}.cd{font-size:14px}.singles span{font-size:15px}.streak{font-size:11.5px;letter-spacing:.02em}
+.tk b{font-weight:800;letter-spacing:-.03em;font-size:14px}
+.kicker b{font-weight:800;font-size:13px;letter-spacing:-.02em}
+:is(.hero-value,.kpis,.result) b[data-roll] .odo-s{opacity:.45;margin:0 .02em}
