@@ -5,7 +5,7 @@
 // prefs:    ein Datensatz mit id 'prefs'
 const Store=(()=>{
   const DB='blutdruck',VER=1;
-  const DEFAULTS={name:'',birthYear:'',meds:null,targetSys:130,targetDia:80,restSec:300,pauseSec:60,every:1,device:'',palette:null,mode:'system'};
+  const DEFAULTS={name:'',birthYear:'',meds:null,targetSys:130,targetDia:80,restSec:300,pauseSec:60,every:1,device:'',palette:null,mode:'system',appointment:'',remind:'07:00',badges:null};
   let dbp=null;
   function open(){
     if(dbp)return dbp;
@@ -24,7 +24,7 @@ const Store=(()=>{
 
   async function readings(){return (await all('readings')).sort((a,b)=>a.ts<b.ts?-1:1)}
   async function addReading(r){const x={id:uid(),note:'',singles:[],...r};await tx('readings','readwrite',s=>req(s.put(x)));return x}
-  async function updateReading(r){await tx('readings','readwrite',s=>req(s.put(r)));return r}
+  async function updateReading(r){r.upd=new Date().toISOString();await tx('readings','readwrite',s=>req(s.put(r)));return r}
   async function deleteReading(id){await tx('readings','readwrite',s=>req(s.delete(id)))}
   async function intakes(){return all('intakes')}
   // Einnahmen pro Tag: {date, meds:{medId: Zeitpunkt}}. Ältere Einträge ({date, ts}) gelten für das erste Medikament.
@@ -43,6 +43,10 @@ const Store=(()=>{
     if(data.prefs)t.objectStore('prefs').put({...DEFAULTS,...data.prefs,id:'prefs'});
     await new Promise((ok,bad)=>{t.oncomplete=ok;t.onerror=()=>bad(t.error)});
   }
+  // Zusammengeführte Daten schreiben (überschreibt gleiche IDs, löscht nichts)
+  async function bulk({readings=[],intakes=[]}){const d=await open(),t=d.transaction(['readings','intakes'],'readwrite');
+    for(const r of readings)t.objectStore('readings').put(r);for(const i of intakes)t.objectStore('intakes').put(i);
+    await new Promise((ok,bad)=>{t.oncomplete=ok;t.onerror=()=>bad(t.error)})}
   async function wipe(){const d=await open(),t=d.transaction(['readings','intakes','prefs'],'readwrite');['readings','intakes','prefs'].forEach(n=>t.objectStore(n).clear());await new Promise(ok=>{t.oncomplete=ok})}
-  return {readings,addReading,updateReading,deleteReading,intakes,putIntake,getPrefs,setPrefs,exportAll,importAll,wipe,DEFAULTS};
+  return {readings,addReading,updateReading,deleteReading,intakes,putIntake,getPrefs,setPrefs,exportAll,importAll,bulk,wipe,DEFAULTS};
 })();

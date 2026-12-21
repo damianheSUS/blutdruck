@@ -95,7 +95,7 @@ const Report=(()=>{
     const keys=[...new Set([...dayMap.keys()])].sort().reverse();
     const cell=r=>r?r.sys+'/'+r.dia:'–';
     const body=keys.map(k=>{const d=dayMap.get(k),m=d.m.at(-1),a=d.a.at(-1),dt=new Date(k+'T12:00');
-      return {k,m,a,row:[wd(dt)+' '+dmy(dt),m?hm(m.ts):'',cell(m),m?.pulse||'',a?hm(a.ts):'',a?cell(a):'',a?.pulse||'',...(per?meds.map(m=>taken?.get(k)?.[m.id]?'ja':'–'):[meds.length?pk(k):'']),[...d.m,...d.a].map(r=>r.note).filter(Boolean).join('; ')]}});
+      return {k,m,a,row:[wd(dt)+' '+dmy(dt),m?hm(m.ts):'',cell(m),m?.pulse||'',a?hm(a.ts):'',a?cell(a):'',a?.pulse||'',...(per?meds.map(m=>taken?.get(k)?.[m.id]?'ja':'–'):[meds.length?pk(k):'']),[...d.m,...d.a].map(r=>[typeof Insights!=='undefined'?Insights.tagText(r.tags):'',r.note].filter(Boolean).join(', ')).filter(Boolean).join('; ')]}});
     doc.autoTable({
       startY:y+3,margin:{left:M,right:M,bottom:18,top:16},
       head:[['Datum','Morgens','','Puls','Abends','','Puls',...(per?meds.map(m=>m.name):[meds.length===1?meds[0].name:'Tabletten']),'Notiz']],
