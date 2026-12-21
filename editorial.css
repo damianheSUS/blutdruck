@@ -185,3 +185,87 @@ input,select,textarea{border-radius:16px}
 .tk b{font-weight:800;letter-spacing:-.03em;font-size:14px}
 .kicker b{font-weight:800;font-size:13px;letter-spacing:-.02em}
 :is(.hero-value,.kpis,.result) b[data-roll] .odo-s{opacity:.45;margin:0 .02em}
+
+/* =====================================================================
+   Stufe 2: Plakat. Randlose Farbfläche, riesige Zahl, bewegter Grund,
+   Skala, Wisch-Abhaken, Skyline, Farbwelle.
+   ===================================================================== */
+.poster{margin:0 -20px;border-radius:0 0 46px 46px;padding:calc(14px + env(safe-area-inset-top)) 22px 24px;overflow:hidden;isolation:isolate;color:#fff;
+  background:linear-gradient(165deg,var(--hero-a) 10%,var(--hero-b));box-shadow:0 30px 60px -30px color-mix(in srgb,var(--hero-a) 80%,transparent)}
+.poster::after{display:none}
+.poster>.blobs,.poster>.ghost{position:absolute!important;z-index:0!important;pointer-events:none}
+.blobs{inset:0;filter:blur(38px);opacity:.85}
+.blobs i{position:absolute;border-radius:50%;mix-blend-mode:screen}
+.blobs i:nth-child(1){width:70%;aspect-ratio:1;left:-20%;top:30%;background:color-mix(in srgb,var(--warm) 70%,transparent);animation:drift1 16s ease-in-out infinite alternate}
+.blobs i:nth-child(2){width:60%;aspect-ratio:1;right:-18%;top:-10%;background:color-mix(in oklab,var(--hero-b) 50%,#fff 30%);animation:drift2 19s ease-in-out infinite alternate}
+.blobs i:nth-child(3){width:45%;aspect-ratio:1;right:5%;bottom:-15%;background:color-mix(in oklab,var(--hero-a) 40%,#000 10%);mix-blend-mode:multiply;animation:drift3 13s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(40%,-25%) scale(1.25)}}
+@keyframes drift2{to{transform:translate(-35%,30%) scale(.85)}}
+@keyframes drift3{to{transform:translate(-60%,-40%) scale(1.3)}}
+.ghost{left:0;top:43%;white-space:nowrap;font-size:150px;font-weight:900;letter-spacing:-.06em;line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.16);animation:tick-run 60s linear infinite;width:max-content}
+.poster .mh-row{border-bottom-color:rgba(255,255,255,.45);margin-bottom:22px}
+.poster .issue{color:#fff}.poster .issue i{background:#fff;opacity:.7}
+.poster .iconbtn{color:#fff;border-color:rgba(255,255,255,.35)}
+.poster h1{color:#fff;font-size:clamp(38px,11vw,54px);margin-bottom:26px}
+.poster .hero-label{margin-bottom:4px}
+.poster .poster-num{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:2px 0 0;cursor:zoom-in}
+.poster .poster-num b{font-size:clamp(128px,44vw,190px);font-weight:900;letter-spacing:-.075em;line-height:.8;white-space:nowrap;margin-left:-.04em}
+.poster .poster-num b.dia{align-self:flex-end;font-size:clamp(78px,27vw,118px);letter-spacing:-.07em;margin:.02em -.02em 0 0;opacity:.92}
+.poster .poster-num>span{position:absolute;right:0;top:.4em;writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;letter-spacing:.16em}
+.poster .hero-sub{margin-top:10px}
+.poster .hero-title{font-size:clamp(44px,13vw,60px);margin:6px 0 8px;letter-spacing:-.06em}
+.poster .hero-stats{margin-top:18px}
+.poster .btn.light{color:var(--hero-a)}
+/* Skala */
+.gauge{margin:22px 0 2px}
+.gtrack{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,.18)}
+.gzone{position:absolute;left:0;top:0;bottom:0;width:var(--t);border-radius:99px;background:rgba(255,255,255,.4)}
+.gtarget{position:absolute;left:var(--t);top:-6px;bottom:-6px;width:2px;border-radius:2px;background:#fff}
+.gmark{position:absolute;top:50%;left:var(--x);width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#fff;box-shadow:0 0 0 7px rgba(255,255,255,.22),0 8px 18px rgba(0,0,0,.28);animation:gmark 1.5s .5s cubic-bezier(.3,1.45,.45,1) both}
+.gmark em{position:absolute;left:50%;bottom:32px;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:#fff;color:var(--hero-a);white-space:nowrap}
+@keyframes gmark{from{left:0;transform:scale(.4)}}
+.gscale{position:relative;display:flex;justify-content:space-between;margin-top:10px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.gscale span:nth-child(2){position:absolute;left:var(--t);transform:translateX(-50%)}
+/* Laufband unter dem Plakat */
+.poster+.ticker{margin-top:18px}
+/* Mini-Leiste beim Scrollen */
+.minibar{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:30;display:flex;align-items:center;gap:10px;padding:9px 18px;border-radius:99px;background:color-mix(in srgb,var(--ink) 92%,transparent);color:var(--bg);backdrop-filter:blur(12px);transform:translate(-50%,-160%);transition:transform .5s var(--spring);box-shadow:0 14px 30px -12px rgba(0,0,0,.4)}
+.minibar.show{transform:translate(-50%,0)}
+.minibar b{font-size:18px;font-weight:850;letter-spacing:-.04em}.minibar span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;opacity:.75}
+/* Tablette per Wischen */
+.pillcard{flex-wrap:wrap;padding:18px}
+.swipe{position:relative;flex-basis:100%;height:60px;margin-top:14px;border-radius:99px;background:var(--surface-2);border:1px solid var(--hair);overflow:hidden}
+.swl{position:absolute;inset:0;display:grid;place-items:center;padding-left:44px;font-size:11.5px;font-weight:750;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);opacity:calc(1 - var(--p,0)*1.8);
+  background:linear-gradient(90deg,var(--muted) 40%,var(--ink) 50%,var(--muted) 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 2.6s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:-150% 0}}
+.swfill{position:absolute;left:0;top:0;bottom:0;width:calc(60px + var(--p,0)*(100% - 60px));border-radius:99px;background:linear-gradient(90deg,var(--hero-a),var(--hero-b));transition:width .45s var(--spring)}
+.swipe.dragging .swfill,.swipe.dragging .check{transition:none}
+.pillcard .swipe .check{position:absolute;left:4px;top:4px;width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:var(--brand);box-shadow:0 6px 14px -4px rgba(0,0,0,.3);touch-action:none;z-index:2;transition:left .5s var(--spring),transform .5s var(--spring)}
+.pillcard .swipe .check .ico{width:22px;height:22px;stroke-width:2.6}
+.pillcard .swipe .check[aria-pressed=true]{background:#fff;color:var(--brand);box-shadow:0 6px 14px -4px rgba(0,0,0,.3)}
+.swipe.on .swfill{width:100%}
+.swipe.on .check{left:calc(100% - 56px)}
+.swipe.on .swl{padding:0 44px 0 0;color:#fff;-webkit-text-fill-color:#fff;background:none;animation:none;opacity:1}
+.swipe:not(.on) .check .ico{animation:nudge-x 1.8s ease-in-out infinite}
+@keyframes nudge-x{0%,60%,100%{transform:none}30%{transform:translateX(4px)}}
+.pillcard.done{background:color-mix(in srgb,var(--surface) 88%,transparent)}
+/* Woche als Skyline */
+.week.sky{align-items:end}
+.week.sky div{justify-content:flex-end;gap:8px}
+.week.sky .bar{position:relative;display:flex;align-items:flex-end;justify-content:center;height:112px;width:100%}
+.week.sky .bar::before{content:"";position:absolute;left:-4px;right:-4px;bottom:calc(14px + var(--th)*96px);border-top:1.5px dashed color-mix(in srgb,var(--ink) 22%,transparent)}
+.week.sky i{width:100%;max-width:40px;height:calc(14px + var(--h)*96px);border-radius:14px 14px 9px 9px;transform-origin:bottom;animation:sky 1s calc(var(--i)*70ms) cubic-bezier(.3,1.4,.5,1) both}
+.week.sky i:not(.ok):not(.warn){height:14px;border-radius:9px}
+.week.sky small{font-size:15px;font-weight:850;letter-spacing:-.03em;min-height:20px}
+@keyframes sky{from{transform:scaleY(0)}}
+/* Farbwelle beim Messstart */
+.wipe{position:fixed;inset:0;z-index:70;pointer-events:none;background:linear-gradient(165deg,var(--hero-a),var(--hero-b))}
+/* Seitentitel noch größer */
+.pagehead h1{font-size:clamp(58px,18vw,84px);font-weight:900;letter-spacing:-.07em}
+@media (prefers-reduced-motion:reduce){.blobs i,.ghost,.swl,.swipe .check .ico,.week.sky i,.gmark{animation:none}}
+#content>.minibar.enter{animation:none}
+.trophy,.swipe,.bigview{-webkit-user-select:none;user-select:none}
+.pillcard .swipe .check:not([aria-pressed=true]) .ico path{stroke-dashoffset:0;transition:none}
+.swipe:not(.on) .swfill{opacity:min(1,calc(var(--p,0)*6))}
+.gauge{margin-top:44px}
+.poster .poster-num>span{top:.2em;right:-4px}

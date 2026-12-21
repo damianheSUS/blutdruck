@@ -103,7 +103,7 @@ function seg(name,opts,cur,cls=''){return `<div class="segmented ${cls}" role="r
 
 // ---------- Ansichten ----------
 function render(){
-  document.body.dataset.view=view;
+  document.body.dataset.view=view;bindToday.io?.disconnect();
   const c=$('#content');
   if(!prefs.setup){c.innerHTML=welcomeView();$('#tabbar').hidden=true;bindWelcome();return}
   $('#tabbar').hidden=false;
@@ -141,29 +141,35 @@ function todayView(){
   const daily=every()===1,last7=daily?morningsBetween(addDays(today(),-6),today()):lastMornings(7),inT=last7.filter(inTarget).length;
   const due=nextDue(),rest=!m&&!daily&&readings.length&&!(due&&due<=today()),prev=rest&&lastMorningBefore(addDays(today(),1));
   const j=m&&judge(m),tr=Insights.trend(readings),W=mw();
-  const hero=rest&&prev?`<div class="hero-value" data-big="${prev.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(prev)}"><b data-roll>${val(prev)}</b><span>mmHg</span></div>
+  const hero=rest&&prev?`${bigNum(prev)}
     <div class="hero-sub">${due?'Nächste Messung '+(dayKey(due)===dayKey(addDays(today(),1))?'morgen':'am '+fmtLong(due)):'Du misst, wann du möchtest.'}</div>
-    <button class="btn light" data-measure="morgen">Trotzdem jetzt messen</button>`:m?`<div class="hero-value" data-big="${m.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(m)}"><b data-roll>${val(m)}</b><span>mmHg</span></div>
+    <button class="btn light" data-measure="morgen">Trotzdem jetzt messen</button>`:m?`${bigNum(m)}
     <div class="hero-sub"><i class="dot ${j.key==='ok'?'ok':'warn'}"></i>${j.text}${m.pulse?' · Puls '+m.pulse:''}</div>`
    :`<div class="hero-title">Noch nicht gemessen</div><div class="hero-sub">Erst messen, dann die Tablette.</div>
     <button class="btn light" data-measure="morgen">Morgenmessung starten</button>`;
   const week=[...Array(7)].map((_,i)=>{const day=addDays(today(),i-6),e=byDay().get(dayKey(day))?.morgen,isT=i===6;
-    return `<div style="--i:${i}"><span>${wdShort(day)}</span><i class="${e?(inTarget(e)?'ok':'warn'):daily?'':'free'}${isT?' today':''}" title="${e?val(e):'keine Messung'}"></i><small>${e?e.sys:''}</small></div>`}).join('');
+    return `<div style="--i:${i};--h:${e?Math.max(.08,Math.min(1,(e.sys-90)/90)).toFixed(2):0}"><small>${e?e.sys:''}</small><span class="bar"><i class="${e?(inTarget(e)?'ok':'warn'):daily?'':'free'}${isT?' today':''}" title="${e?val(e):'keine Messung'}"></i></span><span>${wdShort(day)}</span></div>`}).join('');
   const now=new Date(),first=prefs.name?esc(prefs.name.split(' ')[0]):'',st=prefs.meds.length?Math.max(...prefs.meds.map(x=>intakeStreak(x.id))):0;
   const tick=[last7.length?`Ø ${daily?'7 Tage':'zuletzt'} <b>${avgVal(last7)}</b>`:'',tr?`Trend <b>${tr.dir==='down'?'↘ '+Math.abs(tr.sys)+' mmHg':tr.dir==='up'?'↗ '+tr.sys+' mmHg':'stabil'}</b>`:'',last7.length?`Im Ziel <b>${inT}/${last7.length}</b>`:'',st>=2?`<b>${st}</b> Tage ${esc(prefs.meds.length===1?prefs.meds[0].name:'Tabletten')} am Stück`:'',W&&W.phase!=='past'?`Arzttermin <b>${fmtDM(W.a)}</b>`:'',readings.length?`<b>${readings.length}</b> Messungen`:'',`Ziel unter <b>${prefs.targetSys}/${prefs.targetDia}</b>`].filter(Boolean);
   const tk=tick.map(t=>`<span>${t}</span><i>✦</i>`).join('');
-  return `<header class="masthead"><div class="mh-row"><span class="issue">Nº ${dayOfYear(now)} <i></i> ${now.toLocaleDateString('de-DE',{weekday:'long'})} <i></i> ${fmtDate(now)}</span><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></div>
-   <h1 class="display"><span class="ln"><span>${greetWord()}${first?'':'.'}</span></span>${first?`<span class="ln"><span><em>${first}</em>.</span></span>`:''}</h1></header>
-  ${tick.length>1?`<div class="ticker" aria-hidden="true"><div class="tk">${tk}${tk}</div></div>`:''}
-  <section class="hero"><svg class="hero-ecg" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62 H150 l9 -14 l10 30 l12 -58 l13 52 l9 -18 l7 8 H400"/></svg><span class="hero-heart" aria-hidden="true">${icon('heart')}</span><div class="hero-label">${m?'Heute morgen · '+timeOf(m.ts):rest&&prev?'Letzte Messung · '+fmtShort(prev.ts):'Heute morgen'}</div>${hero}
+  const ref=m||(rest&&prev)||null,jr=ref&&judge(ref),ghost=ref?jr.text.toUpperCase():'ZEIT ZU MESSEN',gw=`${ghost} ✦ `.repeat(4);
+  return `<section class="hero poster ${jr?jr.key:'none'}" aria-label="Heute">
+   <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+   <div class="ghost" aria-hidden="true"><span>${gw}${gw}</span></div>
+   <div class="mh-row"><span class="issue">Nº ${dayOfYear(now)} <i></i> ${now.toLocaleDateString('de-DE',{weekday:'long'})} <i></i> ${fmtDate(now)}</span><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></div>
+   <h1 class="display"><span class="ln"><span>${greetWord()}${first?'':'.'}</span></span>${first?`<span class="ln"><span>${first}.</span></span>`:''}</h1>
+   <div class="hero-label">${m?'Heute morgen · '+timeOf(m.ts):rest&&prev?'Letzte Messung · '+fmtShort(prev.ts):'Heute morgen'}</div>${hero}
+   ${ref?gauge(ref):''}
    <div class="hero-stats"><div><span>${daily?'Ø 7 Tage':'Ø letzte '+(last7.length||7)+' Werte'}</span><b>${avgVal(last7)}</b>${trendChip(tr)}</div><div><span>Im Ziel</span><b>${last7.length?inT+' von '+last7.length+(daily?' Tagen':' Werten'):'–'}</b></div></div></section>
+  ${tick.length>1?`<div class="ticker" aria-hidden="true"><div class="tk">${tk}${tk}</div></div>`:''}
+  ${ref?`<div class="minibar" id="minibar" aria-hidden="true"><b>${val(ref)}</b><span>${jr.text}</span></div>`:''}
   ${mwCard(W)}
   <div class="kicker"><b>01</b>${prefs.meds.length>1?'Medikamente':'Tablette'}</div>
   ${prefs.meds.length?prefs.meds.map(md=>pillCard(md,k)).join(''):`<button class="panel rowbtn" data-go="settings"><div class="tag">${icon('pill')}</div><div class="main"><b>Medikament eintragen</b><small>Dann kannst du die Einnahme jeden Tag abhaken</small></div>${icon('chev','ico chev')}</button>`}
   <div class="kicker"><b>02</b>Abend</div>
   <button class="panel rowbtn" data-measure="abend"><div class="tag">${icon('moon')}</div><div class="main">${a?`<b>Abends · <span class="num">${val(a)}</span></b><small>${timeOf(a.ts)}${a.pulse?' · Puls '+a.pulse:''} · ${judge(a).text}</small>`:`<b>Abendmessung</b><small>${W?.phase==='during'?'Messwoche: heute Abend noch messen':'Optional, zum Beispiel in der Messwoche vor dem Arzttermin'}</small>`}</div>${icon('chev','ico chev')}</button>
   <div class="kicker"><b>03</b>Woche</div>
-  <section class="panel"><div class="panel-head"><h2>Diese Woche</h2><span>${daily?'dokumentiert '+last7.length+' von 7':(()=>{const n=morningsBetween(addDays(today(),-6),today()).length;return n===1?'1 Messung':n+' Messungen'})()}</span></div><div class="week">${week}</div></section>`;
+  <section class="panel"><div class="panel-head"><h2>Diese Woche</h2><span>${daily?'dokumentiert '+last7.length+' von 7':(()=>{const n=morningsBetween(addDays(today(),-6),today()).length;return n===1?'1 Messung':n+' Messungen'})()}</span></div><div class="week sky" style="--th:${Math.max(0,Math.min(1,(prefs.targetSys-90)/90)).toFixed(2)}">${week}</div></section>`;
 }
 function mwCard(W){
   if(!W||W.phase==='past')return '';const d=byDay();
@@ -175,15 +181,28 @@ function mwCard(W){
    <div class="mwbar"><i style="--w:${(n/14*100).toFixed(0)}%"></i></div><div class="mwgrid">${cells}</div>
    <p class="muted small" style="margin:10px 0 0">Arzttermin ${fmtLong(W.a)}. Morgens vor der Tablette und abends vor dem Schlafen messen.</p></section>`;
 }
+function bigNum(r){return `<div class="hero-value poster-num" data-big="${r.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(r)} mmHg"><b data-roll>${r.sys}</b><b class="dia" data-roll>/${r.dia}</b><span>mmHg</span></div>`}
+// Skala 90–180 systolisch mit Zielbereich und springendem Zeiger
+function gauge(r){const P=v=>Math.max(0,Math.min(100,(v-90)/90*100)).toFixed(1);
+  return `<div class="gauge" style="--x:${P(r.sys)}%;--t:${P(prefs.targetSys)}%" aria-hidden="true"><div class="gtrack"><i class="gzone"></i><s class="gtarget"></s><b class="gmark"><em>${r.sys}</em></b></div><div class="gscale"><span>90</span><span>Ziel ${prefs.targetSys}</span><span>180</span></div></div>`}
 const pillSub=(md,k)=>isTaken(k,md.id)?'Heute eingenommen · '+timeOf(taken.get(k)[md.id]):'Täglich '+esc(md.time)+(md.time==='morgens'?' nach dem Messen':'');
 function pillCard(md,k){const on=isTaken(k,md.id),streak=intakeStreak(md.id)>=2?intakeStreak(md.id):0;
   return `<section class="panel pillcard${on?' done':''}"><div class="badge-ico">${icon('pill')}</div><div class="main"><b>${esc(medName(md))}</b><small>${pillSub(md,k)}</small></div>
-   <button class="check" data-pill="${md.id}" aria-pressed="${on}" aria-label="${esc(medName(md))} heute eingenommen">${icon('check')}</button>${streak?`<span class="streak">${streak} Tage am Stück</span>`:''}</section>`}
+   ${streak?`<span class="streak">${streak} Tage am Stück</span>`:''}
+   <div class="swipe${on?' on':''}"><span class="swl">${on?'Eingenommen':'Zum Abhaken wischen'}</span><i class="swfill"></i><button class="check" data-pill="${md.id}" aria-pressed="${on}" aria-label="${esc(medName(md))} heute eingenommen">${icon(on?'check':'chev')}</button></div></section>`}
 function bindToday(){
   $$('[data-big]').forEach(b=>{const open=()=>bigView(readings.find(r=>r.id===b.dataset.big));b.onclick=open;b.onkeydown=e=>{if(e.key==='Enter')open()}});
   $$('[data-mw]').forEach(b=>b.onclick=()=>{report.preset='mw';go('bericht')});
-  $$('[data-pill]').forEach(b=>b.onclick=async()=>{const k=dayKey(new Date()),md=prefs.meds.find(x=>x.id===b.dataset.pill),on=!isTaken(k,md.id);await setTaken(k,md.id,on);Motion.tap(on);
-    b.setAttribute('aria-pressed',on);b.closest('.pillcard').classList.toggle('done',on);b.parentElement.querySelector('small').textContent=pillSub(md,k);if(on){Motion.burst(b);toast(medName(md)+' abgehakt');checkBadges()}});
+  const togglePill=async b=>{const k=dayKey(new Date()),md=prefs.meds.find(x=>x.id===b.dataset.pill),on=!isTaken(k,md.id);await setTaken(k,md.id,on);Motion.tap(on);
+    const card=b.closest('.pillcard'),sw=b.closest('.swipe');b.setAttribute('aria-pressed',on);b.innerHTML=icon(on?'check':'chev');b.style.transform='';sw.style.removeProperty('--p');card.classList.toggle('done',on);sw.classList.toggle('on',on);sw.querySelector('.swl').textContent=on?'Eingenommen':'Zum Abhaken wischen';card.querySelector('.main small').textContent=pillSub(md,k);
+    if(on){setTimeout(()=>Motion.burst(b,true),260);toast(medName(md)+' abgehakt');checkBadges()}};
+  $$('[data-pill]').forEach(b=>{const sw=b.closest('.swipe');let drag=null,moved=false;
+    b.onpointerdown=e=>{if(sw.classList.contains('on'))return;drag={x:e.clientX,max:sw.clientWidth-b.offsetWidth-8};moved=false;b.setPointerCapture(e.pointerId);sw.classList.add('dragging')};
+    b.onpointermove=e=>{if(!drag)return;const dx=Math.max(0,Math.min(drag.max,e.clientX-drag.x));if(dx>4)moved=true;b.style.transform=`translateX(${dx}px)`;sw.style.setProperty('--p',(dx/drag.max).toFixed(3));if(dx/drag.max>.5&&!drag.half){drag.half=1;Motion.tick()}};
+    b.onpointerup=b.onpointercancel=e=>{if(!drag)return;const p=+(sw.style.getPropertyValue('--p')||0);sw.classList.remove('dragging');drag=null;if(p>.82){togglePill(b)}else{b.style.transform='';sw.style.removeProperty('--p')}};
+    b.onclick=e=>{if(moved){moved=false;return}togglePill(b)}});
+  // Mini-Leiste, sobald die große Zahl aus dem Bild scrollt
+  const mb=$('#minibar'),po=$('.poster');if(mb&&po&&'IntersectionObserver' in window){bindToday.io?.disconnect();bindToday.io=new IntersectionObserver(([en])=>mb.classList.toggle('show',!en.isIntersecting&&view==='heute'),{rootMargin:'-140px 0px 0px 0px'});bindToday.io.observe(po.querySelector('.hero-stats')||po)}
 }
 
 function historyView(){
@@ -628,7 +647,7 @@ const Measure=(()=>{
 // ---------- Start ----------
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
-  const m=e.target.closest('[data-measure]');if(m){Measure.start(m.dataset.measure==='auto'?slotFor(new Date()):m.dataset.measure);return}
+  const m=e.target.closest('[data-measure]');if(m){const slot=m.dataset.measure==='auto'?slotFor(new Date()):m.dataset.measure;if(m.classList.contains('fab')&&!Motion.calm())Motion.wipe(m,()=>Measure.start(slot));else Measure.start(slot);return}
   if(e.target.closest('[data-close]')){closeSheet();return}
   if(e.target.id==='dialog')closeSheet();
 });
