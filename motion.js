@@ -69,5 +69,11 @@ const Motion=(()=>{
   let tt=0;function tick(){const n=performance.now();if(n-tt<32)return;tt=n;try{if(navigator.vibrate){navigator.vibrate(5);return}}catch{}tap()}
   // Kurzes Aufploppen eines Elements
   function pop(el){if(calm()||!el?.animate)return;el.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:280,easing:'cubic-bezier(.3,1.6,.5,1)'})}
-  return {go,counters,tap,tick,pop,calm,ink,stagger,burst,countUp};
+  // Zahlen rollen wie ein Zählwerk in Position (jede Ziffer ein eigener Streifen)
+  function roll(root){
+    root.querySelectorAll('[data-roll]').forEach((el,n)=>{const txt=el.textContent;if(calm()||!/\d/.test(txt))return;el.setAttribute('aria-label',txt);
+      el.innerHTML=[...txt].map((ch,i)=>/\d/.test(ch)?`<span class="odo" aria-hidden="true"><span style="--d:${ch};--t:${(i*70+n*120)}ms">${'0123456789'.split('').map(x=>`<i>${x}</i>`).join('')}</span></span>`:`<span class="odo-s" aria-hidden="true">${ch}</span>`).join('');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('rolled')))});
+  }
+  return {go,counters,roll,tap,tick,pop,calm,ink,stagger,burst,countUp};
 })();
