@@ -61,6 +61,13 @@ function judge(r){
 function byDay(){const m=new Map();for(const r of readings){const k=dayKey(r.ts);if(!m.has(k))m.set(k,{});m.get(k)[r.slot]=r}return m}
 function morningsBetween(from,to){const d=byDay(),out=[];for(let x=new Date(from);x<=to;x=addDays(x,1)){const e=d.get(dayKey(x));if(e?.morgen)out.push(e.morgen)}return out}
 
+// Messrhythmus: 1 = täglich, 2/3/7 = alle n Tage, 0 = nach Bedarf. Fällig ist der Tag n Tage nach dem letzten Morgenwert.
+const every=()=>+(prefs.every??1);
+function lastMorningBefore(day){for(let i=readings.length-1;i>=0;i--){const r=readings[i];if(r.slot==='morgen'&&new Date(r.ts)<day)return r}return null}
+function nextDue(){const e=every();if(!e)return null;const l=lastMorningBefore(today());if(!l)return today();const d=addDays(fromKey(dayKey(l.ts)),e);return d<today()?today():d}
+const RHYTHM=[[1,'Täglich'],[2,'Alle 2 Tage'],[3,'Alle 3 Tage'],[7,'Einmal pro Woche'],[0,'Nach Bedarf']];
+function lastMornings(n){return readings.filter(r=>r.slot==='morgen').slice(-n)}
+
 // ---------- Hilfen ----------
 function toast(text,error=false){const t=$('#toast');try{t.hidePopover?.();t.showPopover?.()}catch{}t.innerHTML=icon(error?'alert':'check')+`<span>${esc(text)}</span>`;t.className='show'+(error?' error':'');clearTimeout(toast.t);toast.t=setTimeout(()=>{t.className='';setTimeout(()=>{try{t.hidePopover?.()}catch{}},300)},error?6000:2600)}
 const greet=()=>{const h=new Date().getHours();const n=prefs.name?', '+esc(prefs.name.split(' ')[0]):'';return (h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend')+n};
@@ -100,21 +107,24 @@ function bindWelcome(){$('#setupForm').onsubmit=async e=>{e.preventDefault();con
 
 function todayView(){
   const k=dayKey(new Date()),d=byDay().get(k)||{},m=d.morgen,a=d.abend,taken=intakes.has(k);
-  const last7=morningsBetween(addDays(today(),-6),today()),inT=last7.filter(inTarget).length;
+  const daily=every()===1,last7=daily?morningsBetween(addDays(today(),-6),today()):lastMornings(7),inT=last7.filter(inTarget).length;
+  const due=nextDue(),rest=!m&&!daily&&readings.length&&!(due&&due<=today()),prev=rest&&lastMorningBefore(addDays(today(),1));
   const j=m&&judge(m);
-  const hero=m?`<div class="hero-value"><b data-count>${val(m)}</b><span>mmHg</span></div>
+  const hero=rest&&prev?`<div class="hero-value"><b data-count>${val(prev)}</b><span>mmHg</span></div>
+    <div class="hero-sub">${due?'Nächste Messung '+(dayKey(due)===dayKey(addDays(today(),1))?'morgen':'am '+fmtLong(due)):'Du misst, wann du möchtest.'}</div>
+    <button class="btn light" data-measure="morgen">Trotzdem jetzt messen</button>`:m?`<div class="hero-value"><b data-count>${val(m)}</b><span>mmHg</span></div>
     <div class="hero-sub"><i class="dot ${j.key==='ok'?'ok':'warn'}"></i>${j.text}${m.pulse?' · Puls '+m.pulse:''}</div>`
    :`<div class="hero-title">Noch nicht gemessen</div><div class="hero-sub">Erst messen, dann die Tablette.</div>
     <button class="btn light" data-measure="morgen">Morgenmessung starten</button>`;
   const week=[...Array(7)].map((_,i)=>{const day=addDays(today(),i-6),e=byDay().get(dayKey(day))?.morgen,isT=i===6;
-    return `<div><span>${wdShort(day)}</span><i class="${e?(inTarget(e)?'ok':'warn'):''}${isT?' today':''}" title="${e?val(e):'keine Messung'}"></i><small>${e?e.sys:''}</small></div>`}).join('');
+    return `<div><span>${wdShort(day)}</span><i class="${e?(inTarget(e)?'ok':'warn'):daily?'':'free'}${isT?' today':''}" title="${e?val(e):'keine Messung'}"></i><small>${e?e.sys:''}</small></div>`}).join('');
   return `<header class="pagehead"><div class="ph-text"><div class="ph-sub">${fmtLong(new Date())}</div><h1>${greet()}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
-  <section class="hero"><div class="hero-label">${m?'Heute morgen · '+timeOf(m.ts):'Heute morgen'}</div>${hero}
-   <div class="hero-stats"><div><span>Ø 7 Tage</span><b>${avgVal(last7)}</b></div><div><span>Im Ziel</span><b>${last7.length?inT+' von '+last7.length+' Tagen':'–'}</b></div></div></section>
+  <section class="hero"><div class="hero-label">${m?'Heute morgen · '+timeOf(m.ts):rest&&prev?'Letzte Messung · '+fmtShort(prev.ts):'Heute morgen'}</div>${hero}
+   <div class="hero-stats"><div><span>${daily?'Ø 7 Tage':'Ø letzte '+(last7.length||7)+' Werte'}</span><b>${avgVal(last7)}</b></div><div><span>Im Ziel</span><b>${last7.length?inT+' von '+last7.length+(daily?' Tagen':' Werten'):'–'}</b></div></div></section>
   <section class="panel pillcard"><div class="badge-ico">${icon('pill')}</div><div class="main"><b>${esc(medLabel())}</b><small>${taken?'Heute eingenommen'+(intakeTs[k]?' · '+timeOf(intakeTs[k]):''):'Täglich '+esc(prefs.medTime||'morgens')+(prefs.medTime==='abends'?'':' nach dem Messen')}</small></div>
    <button class="check" id="pillBtn" aria-pressed="${taken}" aria-label="${esc(medLabel())} heute eingenommen">${icon('check')}</button></section>
   <button class="panel rowbtn" data-measure="abend"><div class="tag">${icon('moon')}</div><div class="main">${a?`<b>Abends · <span class="num">${val(a)}</span></b><small>${timeOf(a.ts)}${a.pulse?' · Puls '+a.pulse:''} · ${judge(a).text}</small>`:`<b>Abendmessung</b><small>Optional, zum Beispiel in der Messwoche vor dem Arzttermin</small>`}</div>${icon('chev','ico chev')}</button>
-  <section class="panel"><div class="panel-head"><h2>Diese Woche</h2><span>dokumentiert ${last7.length} von 7</span></div><div class="week">${week}</div></section>`;
+  <section class="panel"><div class="panel-head"><h2>Diese Woche</h2><span>${daily?'dokumentiert '+last7.length+' von 7':(()=>{const n=morningsBetween(addDays(today(),-6),today()).length;return n===1?'1 Messung':n+' Messungen'})()}</span></div><div class="week">${week}</div></section>`;
 }
 function bindToday(){
   $('#pillBtn').onclick=async e=>{const k=dayKey(new Date()),on=!intakes.has(k);await Store.setIntake(k,on);if(on){intakes.add(k);intakeTs[k]=new Date().toISOString()}else intakes.delete(k);Motion.tap(on);
@@ -125,7 +135,7 @@ function historyView(){
   const from=addDays(today(),-(range-1)),rs=readings.filter(r=>new Date(r.ts)>=from),ms=morningsBetween(from,today());
   const rows=rs.slice().reverse().map(r=>{const j=judge(r),k=dayKey(r.ts),isT=k===dayKey(new Date()),isY=k===dayKey(addDays(today(),-1));
     return `<button class="row" data-id="${r.id}"><span class="tag">${icon(r.slot==='abend'?'moon':'sun')}</span><span class="main"><b>${isT?'Heute':isY?'Gestern':fmtShort(r.ts)}</b><small>${timeOf(r.ts)}${r.pulse?' · Puls '+r.pulse:''}${r.slot==='morgen'&&intakes.has(k)?' · '+esc(prefs.med||'Tablette')+' ✓':''}${r.note?' · '+esc(r.note):''}</small></span><span class="val">${val(r)}<small class="${j.cls}">${j.key==='ok'?'im Ziel':j.text.replace(' über dem Ziel','').toLowerCase()}</small></span></button>`}).join('');
-  return `<header class="pagehead"><div class="ph-text"><h1>Verlauf</h1><p>Zielbereich unter ${prefs.targetSys}/${prefs.targetDia} mmHg</p></div></header>
+  return `<header class="pagehead"><div class="ph-text"><h1>Verlauf</h1><p>Zielbereich unter ${prefs.targetSys}/${prefs.targetDia} mmHg</p></div><button class="btn small" id="backfill">${icon('plus')}Nachtragen</button></header>
   ${seg('range',[[7,'7 Tage'],[30,'30 Tage'],[90,'90 Tage']],range)}
   <section class="panel"><div class="kpis plain" style="margin-bottom:12px"><div><span>Ø morgens</span><b data-count>${avgVal(ms)}</b></div><div><span>Im Ziel</span><b>${ms.length?Math.round(ms.filter(inTarget).length/ms.length*100)+' %':'–'}</b></div></div>
    <div class="chart">${chart(rs,from,range)}</div>
@@ -153,6 +163,7 @@ function chart(rs,from,days){
 function bindHistory(){
   $$('input[name=range]').forEach(i=>i.onchange=()=>{range=+i.value;Motion.go(render)});
   $$('.row[data-id]').forEach(b=>b.onclick=()=>detailSheet(readings.find(r=>r.id===b.dataset.id)));
+  $('#backfill').onclick=()=>Measure.backfill();
 }
 
 function reportRange(){
@@ -203,7 +214,8 @@ function settingsView(){
    <h2 style="margin:6px 0 4px">Zielbereich</h2><p class="muted small">Im Ziel heißt: unter diesen Werten. Bitte mit deinem Arzt festlegen.</p>
    <div class="formgrid"><div class="field"><label for="pTs">Systolisch unter</label><input id="pTs" name="targetSys" inputmode="numeric" value="${prefs.targetSys}"></div>
    <div class="field"><label for="pTd">Diastolisch unter</label><input id="pTd" name="targetDia" inputmode="numeric" value="${prefs.targetDia}"></div></div>
-   <h2 style="margin:6px 0 12px">Geführte Messung</h2>
+   <h2 style="margin:6px 0 4px">Messen</h2><p class="muted small">Die Tablette bleibt täglich. Der Rhythmus bestimmt nur, wann die App dich zum Messen einlädt.</p>
+   <div class="field"><label for="pEvery">Wie oft messen?</label><select id="pEvery" name="every">${RHYTHM.map(([v,l])=>`<option value="${v}" ${every()===v?'selected':''}>${l}</option>`).join('')}</select></div>
    <div class="formgrid"><div class="field"><label for="pRest">Ruhephase</label><select id="pRest" name="restSec">${[[120,'2 Minuten'],[180,'3 Minuten'],[300,'5 Minuten']].map(([v,l])=>`<option value="${v}" ${+prefs.restSec===v?'selected':''}>${l}</option>`).join('')}</select></div>
    <div class="field"><label for="pPause">Pause dazwischen</label><select id="pPause" name="pauseSec">${[[30,'30 Sekunden'],[60,'1 Minute'],[120,'2 Minuten']].map(([v,l])=>`<option value="${v}" ${+prefs.pauseSec===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
   </form>
@@ -218,7 +230,7 @@ function bindSettings(){
   $$('input[name=palette]').forEach(i=>i.onchange=async()=>{const p=Theme.find(i.value);$('#swatchName').textContent=p.hex?p.name:'';await Theme.set({palette:i.value});Motion.tap()});
   $$('input[name=mode]').forEach(i=>i.onchange=()=>Theme.set({mode:i.value}));
   $('#prefForm').onchange=async e=>{const t=e.target;let v=t.value.trim();
-    if(['targetSys','targetDia','restSec','pauseSec'].includes(t.name)){v=parseInt(v,10);const lim={targetSys:[90,200],targetDia:[50,130],restSec:[30,900],pauseSec:[15,300]}[t.name];if(!(v>=lim[0]&&v<=lim[1])){toast('Bitte einen Wert zwischen '+lim[0]+' und '+lim[1]+' eingeben.',true);t.value=prefs[t.name];return}}
+    if(t.name==='every')v=+v;else if(['targetSys','targetDia','restSec','pauseSec'].includes(t.name)){v=parseInt(v,10);const lim={targetSys:[90,200],targetDia:[50,130],restSec:[30,900],pauseSec:[15,300]}[t.name];if(!(v>=lim[0]&&v<=lim[1])){toast('Bitte einen Wert zwischen '+lim[0]+' und '+lim[1]+' eingeben.',true);t.value=prefs[t.name];return}}
     prefs=await Store.setPrefs({[t.name]:v});toast('Gespeichert')};
   $('#prefForm').onsubmit=e=>e.preventDefault();
   $('#backup').onclick=async()=>{const data=await Store.exportAll(),blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),name='Blutdruck-Sicherung-'+dayKey(new Date())+'.json',f=new File([blob],name,{type:'application/json'});
@@ -285,7 +297,7 @@ const Measure=(()=>{
       <ul class="tips"><li>${icon('check')}Sitzen, anlehnen, Füße flach auf den Boden</li><li>${icon('check')}Manschette am Oberarm auf Herzhöhe</li><li>${icon('check')}Nicht sprechen${st.slot==='morgen'?', Tablette erst danach':''}</li></ul>
       <div class="ring" id="ring"><div><span><b id="ringT">0:00</b><small id="ringS">Ruhephase</small></span></div></div>
       <button class="btn big" id="mNext">Erste Messung eintragen</button>
-      <button class="textbtn" id="mQuick" style="display:flex;margin:8px auto 0">Nur einen Wert eintragen</button></div>`;
+      <button class="textbtn" id="mQuick" style="display:flex;margin:8px auto 0">Einzelwert eintragen oder nachtragen</button></div>`;
     }else if(s==='pause'){
       h=head(slotTxt+' · Pause')+`<div class="stepbody"><h2>Eine Minute durchatmen</h2><p class="lead">Ruhig sitzen bleiben, die Manschette bleibt dran.</p>
       <div class="ring" id="ring"><div><span><b id="ringT">0:00</b><small id="ringS">bis Messung ${st.n+1}</small></span></div></div>
@@ -296,17 +308,18 @@ const Measure=(()=>{
       <button class="btn primary big" id="mNext">${n<3?'Weiter, '+pauseLabel()+' Pause':'Ergebnis berechnen'}</button></div>`;
     }else if(s==='quick'){
       const now=st.when||new Date();
-      h=head('Wert eintragen')+`<div class="stepbody"><h2>Ein Wert</h2><p class="lead">Zum Beispiel, wenn dein Gerät selbst mehrfach misst und mittelt, oder zum Nachtragen.</p>${dials(st.vals[0])}
+      h=head(st.backfill?'Nachtragen':'Wert eintragen')+`<div class="stepbody"><h2>${st.backfill?'Wert nachtragen':'Ein Wert'}</h2><p class="lead">${st.backfill?'Datum und Uhrzeit der Messung wählen und den Wert vom Gerät oder Zettel übernehmen.':'Zum Beispiel, wenn dein Gerät selbst mehrfach misst und mittelt, oder zum Nachtragen.'}</p>
       <div class="formgrid"><div class="field"><label for="qDate">Datum</label><input type="date" id="qDate" value="${dayKey(now)}" max="${dayKey(new Date())}"></div><div class="field"><label for="qTime">Uhrzeit</label><input type="time" id="qTime" value="${timeOf(now)}"></div></div>
+      ${seg('qslot',[['morgen','Morgens'],['abend','Abends']],st.slot,'inset')}${dials(st.vals[0])}
       <button class="btn primary big" id="mNext">Weiter</button></div>`;
     }else{
-      const v=result(),r={sys:v[0],dia:v[1],pulse:v[2]},j=judge(r),isToday=dayKey(st.when||new Date())===dayKey(new Date());
+      const v=result(),r={sys:v[0],dia:v[1],pulse:v[2]},j=judge(r),wk=dayKey(st.when||new Date());if(st.pillDay!==wk){st.pillDay=wk;st.taken=intakes.has(wk)}
       h=head(slotTxt+' · Ergebnis')+`<div class="stepbody"><h2>${st.slot==='abend'?'Dein Abendwert':'Dein Morgenwert'}</h2><p class="lead">${st.quick?'Einzelwert':'Mittelwert aus 2. und 3. Messung'}</p>
       <div class="result"><b>${v[0]}/${v[1]}</b><span>mmHg</span></div>
       <div class="state ${j.cls}"><i class="dot"></i>${j.text}${v[2]?' · Puls '+v[2]:''}</div>
       ${st.quick?'':`<div class="singles">${st.vals.map((x,i)=>`<span class="${i===0?'off':''}">${i+1}. ${x[0]}/${x[1]}</span>`).join('')}</div>`}
       ${j.key==='high'?`<p class="note" style="margin:0 0 14px">Ein sehr hoher Wert. Wenn du dich unwohl fühlst oder der Wert so bleibt, hol dir ärztlichen Rat.</p>`:''}
-      ${st.slot==='morgen'&&isToday&&prefs.medTime!=='abends'?`<button class="togglecard" id="mPill"><span class="check" aria-pressed="${st.taken}">${icon('check')}</span><span class="main"><b>${esc(medLabel())} eingenommen</b><small>Gleich mit abhaken</small></span></button>`:''}
+      ${st.slot==='morgen'&&prefs.medTime!=='abends'?`<button class="togglecard" id="mPill"><span class="check" aria-pressed="${st.taken}">${icon('check')}</span><span class="main"><b>${esc(medLabel())} eingenommen</b><small>${wk===dayKey(new Date())?'Gleich mit abhaken':'Am '+fmtShort(fromKey(wk))}</small></span></button>`:''}
       <div class="field"><label for="mNote">Notiz (optional)</label><input id="mNote" value="${esc(st.note)}" placeholder="z. B. schlecht geschlafen"></div>
       <button class="btn primary big" id="mSave">Speichern</button></div>`;
     }
@@ -321,8 +334,10 @@ const Measure=(()=>{
     if(s[0]==='m'||s==='quick')bindDials(st.vals[s==='quick'?0:+s[1]-1]);
     const nb=$('#mNext');if(nb)nb.onclick=()=>{
       if(s[0]==='m'||s==='quick'){const v=st.vals[s==='quick'?0:+s[1]-1];if(!valid(v)){toast('Bitte die Werte prüfen: systolisch 60–260, diastolisch 30–160.',true);return}}
-      if(s==='quick'){const d=$('#qDate').value,t=$('#qTime').value;const w=d&&t?new Date(d+'T'+t):new Date();if(w>new Date(Date.now()+6e4)){toast('Der Zeitpunkt liegt in der Zukunft.',true);return}st.when=w;st.slot=slotFor(w);st.quick=true;st.step='result';draw();return}
+      if(s==='quick'){const d=$('#qDate').value,t=$('#qTime').value;const w=d&&t?new Date(d+'T'+t):new Date();if(w>new Date(Date.now()+6e4)){toast('Der Zeitpunkt liegt in der Zukunft.',true);return}st.when=w;st.quick=true;st.step='result';draw();return}
       Motion.tap();next()};
+    $$('input[name=qslot]').forEach(i=>i.onchange=()=>{st.slot=i.value});
+    const qt=$('#qTime');if(qt)qt.onchange=()=>{if(qt.value){st.slot=+qt.value.slice(0,2)<14?'morgen':'abend';const r=$(`input[name=qslot][value=${st.slot}]`);if(r)r.checked=true}};
     const q=$('#mQuick');if(q)q.onclick=()=>{st.step='quick';st.quick=true;draw()};
     const p=$('#mPill');if(p)p.onclick=()=>{st.taken=!st.taken;p.querySelector('.check').setAttribute('aria-pressed',st.taken);Motion.tap(st.taken)};
     const n=$('#mNote');if(n)n.oninput=()=>{st.note=n.value};
@@ -332,10 +347,11 @@ const Measure=(()=>{
     const v=result(),when=st.when||new Date(),singles=st.quick?[st.vals[0]]:st.vals;
     const r=await Store.addReading({ts:when.toISOString(),slot:st.slot,sys:v[0],dia:v[1],pulse:v[2]||null,singles,note:st.note.trim()});
     readings.push(r);readings.sort((a,b)=>a.ts<b.ts?-1:1);
-    const k=dayKey(new Date());if($('#mPill')){if(st.taken&&!intakes.has(k)){await Store.setIntake(k,true);intakes.add(k);intakeTs[k]=new Date().toISOString()}else if(!st.taken&&intakes.has(k)){await Store.setIntake(k,false);intakes.delete(k)}}
-    Motion.tap(true);closeSheet();Motion.go(()=>{view='heute';render()});toast('Gespeichert: '+v[0]+'/'+v[1]);
+    const k=dayKey(when);if($('#mPill')){if(st.taken&&!intakes.has(k)){await Store.setIntake(k,true);intakes.add(k);intakeTs[k]=when.toISOString()}else if(!st.taken&&intakes.has(k)){await Store.setIntake(k,false);intakes.delete(k)}}
+    Motion.tap(true);closeSheet();const back=st.backfill;Motion.go(()=>{view=back?'verlauf':'heute';render()});toast((back?'Nachgetragen: ':'Gespeichert: ')+v[0]+'/'+v[1]);
   }
-  return {start,stop};
+  function backfill(){start('morgen');stop();const y=addDays(new Date(),-1);y.setHours(7,30,0,0);st.when=y;st.step='quick';st.quick=true;st.backfill=true;draw()}
+  return {start,stop,backfill};
 })();
 
 // ---------- Start ----------

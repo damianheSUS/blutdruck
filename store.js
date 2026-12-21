@@ -5,7 +5,7 @@
 // prefs:    ein Datensatz mit id 'prefs'
 const Store=(()=>{
   const DB='blutdruck',VER=1;
-  const DEFAULTS={name:'',birthYear:'',med:'Ramipril',dose:'5 mg',medTime:'morgens',targetSys:130,targetDia:80,restSec:300,pauseSec:60,device:'',palette:null,mode:'system'};
+  const DEFAULTS={name:'',birthYear:'',med:'Ramipril',dose:'5 mg',medTime:'morgens',targetSys:130,targetDia:80,restSec:300,pauseSec:60,every:1,device:'',palette:null,mode:'system'};
   let dbp=null;
   function open(){
     if(dbp)return dbp;
