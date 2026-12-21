@@ -40,5 +40,30 @@ const Motion=(()=>{
       sw.click();
     }catch{}
   }
-  return {go,counters,tap,calm};
+  // Gleitender Marker in der Tabbar
+  function ink(){
+    const bar=document.getElementById('tabbar');if(!bar||bar.hidden)return;
+    let el=document.getElementById('tabInk');if(!el){el=document.createElement('i');el.id='tabInk';el.setAttribute('aria-hidden','true');bar.prepend(el)}
+    const a=bar.querySelector('button.active');if(!a){el.style.opacity=0;return}
+    const r=a.getBoundingClientRect(),b=bar.getBoundingClientRect(),w=Math.min(64,r.width-8);
+    el.style.width=w+'px';el.style.transform=`translate(${r.left-b.left+(r.width-w)/2}px,${r.top-b.top+3}px)`;el.style.opacity=1;
+  }
+  addEventListener('resize',()=>ink());
+  // Karten kommen nacheinander herein
+  function stagger(root){if(calm())return;[...root.children].forEach((el,i)=>{el.style.setProperty('--i',i);el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')})}
+  // Kleines Konfetti aus Punkten, z. B. beim Abhaken
+  function burst(el,big=false){
+    if(calm()||!el||!el.animate)return;
+    const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,cs=getComputedStyle(document.documentElement);
+    const colors=[cs.getPropertyValue('--brand'),cs.getPropertyValue('--warm'),cs.getPropertyValue('--ok'),'#ffd27a'].map(c=>c.trim()||'#888');
+    const n=big?22:14,layer=document.createElement('div');layer.className='burst';document.body.append(layer);
+    for(let i=0;i<n;i++){const d=document.createElement('i'),a=Math.PI*2*i/n+Math.random()*.5,dist=(big?70:42)+Math.random()*(big?60:30),sz=4+Math.random()*5;
+      d.style.cssText=`left:${cx}px;top:${cy}px;width:${sz}px;height:${sz}px;background:${colors[i%colors.length]};border-radius:${i%3?'50%':'2px'}`;layer.append(d);
+      d.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*dist}px),calc(-50% + ${Math.sin(a)*dist+18}px)) rotate(${Math.random()*360}deg) scale(1)`,opacity:0}],{duration:620+Math.random()*320,easing:'cubic-bezier(.15,.7,.3,1)',fill:'forwards'})}
+    setTimeout(()=>layer.remove(),1100);
+  }
+  // Ergebnis „124/79“ zählt hoch
+  function countUp(el){const to=el.textContent.split('/').map(Number);if(calm()||to.some(isNaN))return;const t0=performance.now(),dur=650;
+    const step=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,4);el.textContent=to.map(v=>Math.round(v*(.7+.3*e))).join('/');if(p<1)requestAnimationFrame(step)};el.textContent=to.map(v=>Math.round(v*.7)).join('/');requestAnimationFrame(step)}
+  return {go,counters,tap,calm,ink,stagger,burst,countUp};
 })();

@@ -317,3 +317,62 @@ h1{font-size:30px;letter-spacing:-.03em}
 :root[data-dark] .result b{background:none;color:var(--ink)}
 .welcome .mark{background:radial-gradient(85% 75% at 0 100%,color-mix(in srgb,var(--warm) 45%,transparent) 0,transparent 65%),linear-gradient(150deg,var(--hero-a),var(--hero-b));border-radius:30px}
 @media (prefers-reduced-motion:reduce){.hero-heart .ico{animation:none}}
+
+/* ---------- Verspielt: Bewegung, die Freude macht (alles aus bei „Bewegung reduzieren“) ---------- */
+#content>.enter{animation:card-in .5s cubic-bezier(.2,.9,.25,1.15) both;animation-delay:calc(var(--i,0)*55ms)}
+@keyframes card-in{from{opacity:0;transform:translateY(18px) scale(.97)}}
+/* Tabbar-Marker gleitet */
+#tabbar{isolation:isolate}
+#tabInk{position:absolute;left:0;top:0;height:46px;border-radius:16px;background:color-mix(in srgb,var(--brand) 12%,transparent);opacity:0;pointer-events:none;z-index:-1;transition:transform .42s cubic-bezier(.3,.9,.3,1.25),width .3s,opacity .2s}
+#tabbar button.active .ico{animation:tab-hop .45s cubic-bezier(.3,.7,.4,1.6)}
+@keyframes tab-hop{40%{transform:translateY(-4px) scale(1.12)}}
+/* Plus-Knopf: atmet, solange heute gemessen werden soll */
+#tabbar .fab{position:relative}
+#tabbar .fab.nudge::before{content:"";position:absolute;inset:-4px;border-radius:24px;border:2px solid color-mix(in srgb,var(--hero-b) 60%,transparent);animation:nudge 2.4s ease-out infinite}
+@keyframes nudge{0%{transform:scale(.92);opacity:.9}70%,100%{transform:scale(1.28);opacity:0}}
+#tabbar .fab .ico{transition:transform .35s cubic-bezier(.3,.7,.4,1.6)}#tabbar .fab:active .ico{transform:rotate(90deg)}
+/* Häkchen springt, Karte leuchtet kurz */
+.check[aria-pressed=true]{animation:check-pop .5s cubic-bezier(.3,.7,.4,1.6)}
+@keyframes check-pop{30%{transform:scale(.86)}60%{transform:scale(1.1)}}
+.check .ico path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .35s .08s cubic-bezier(.3,.7,.3,1)}
+.check[aria-pressed=true] .ico path{stroke-dashoffset:0}
+.pillcard.done::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 48%,transparent 66%);background-size:250% 100%;animation:shine 1.1s ease-out 1 both}
+@keyframes shine{from{background-position:120% 0}to{background-position:-40% 0}}
+.streak{animation:pop-in .5s .25s cubic-bezier(.3,.7,.4,1.6) both}
+@keyframes pop-in{from{transform:scale(.3);opacity:0}}
+/* Konfetti-Ebene */
+.burst{position:fixed;inset:0;pointer-events:none;z-index:80}.burst i{position:fixed;display:block}
+/* Wochenbalken wachsen nacheinander */
+.week i{transform-origin:50% 100%;animation:grow .55s cubic-bezier(.3,.8,.3,1.25) both;animation-delay:calc(var(--i,0)*60ms + .15s)}
+@keyframes grow{from{transform:scaleY(.15);opacity:0}}
+/* Diagramm zeichnet sich */
+.chart .sys,.chart .dia{stroke-dasharray:1;stroke-dashoffset:0;animation:draw 1.2s cubic-bezier(.4,0,.2,1) both}
+.chart .dia{animation-delay:.15s}
+@keyframes draw{from{stroke-dashoffset:1}}
+.chart circle.pop{transform-box:fill-box;transform-origin:center;animation:dot .4s cubic-bezier(.3,.7,.4,1.8) both;animation-delay:calc(var(--d,0s) + .3s)}
+@keyframes dot{from{transform:scale(0)}}
+/* Atem-Kreis in der Ruhephase: 4 s ein, 6 s aus */
+.ring .breath{position:absolute;inset:22px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--brand) 22%,transparent),color-mix(in srgb,var(--warm) 18%,transparent) 70%,transparent 72%);animation:breathe 10s ease-in-out infinite;z-index:0}
+.ring>div{z-index:1}
+@keyframes breathe{0%{transform:scale(.7)}40%{transform:scale(1.04)}100%{transform:scale(.7)}}
+/* Zahlen in den Drehfeldern hüpfen */
+.dial input.up{animation:num-up .26s cubic-bezier(.3,.7,.4,1.6)}.dial input.down{animation:num-down .26s cubic-bezier(.3,.7,.4,1.6)}
+@keyframes num-up{from{transform:translateY(8px) scale(.94);opacity:.5}}
+@keyframes num-down{from{transform:translateY(-8px) scale(.94);opacity:.5}}
+/* Fortschritt in der Messung füllt sich weich */
+.progress i{position:relative;overflow:hidden}.progress i.on::after{content:"";position:absolute;inset:0;background:var(--brand);animation:fill .5s cubic-bezier(.3,.8,.3,1) both;transform-origin:left}
+@keyframes fill{from{transform:scaleX(0)}}
+/* Ergebnis: Zustandszeile kommt hinterher */
+.state{animation:rise .4s .45s both}.singles span{animation:pop-in .35s both}.singles span:nth-child(2){animation-delay:.08s}.singles span:nth-child(3){animation-delay:.16s}
+/* Kopfkarte: Licht wandert langsam */
+.hero::after{animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(-40px,30px) scale(1.15)}}
+.hero-value b{display:inline-block;animation:value-in .6s cubic-bezier(.2,.9,.25,1.2) both}
+@keyframes value-in{from{transform:translateY(10px);opacity:0;filter:blur(4px)}}
+/* Apple Health */
+.tag.hk{background:linear-gradient(140deg,#ff5f6d,#ff2d55);color:#fff}
+.loadbar{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:6px 0 10px}.loadbar i{display:block;height:100%;width:2%;border-radius:99px;background:linear-gradient(90deg,var(--hero-a),var(--hero-b));transition:width .3s}
+.guide{background:var(--surface-2);border-radius:18px;padding:14px 16px;margin-bottom:12px}.guide h3{margin:0 0 8px;font-size:15px}.guide ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}
+.guide code{font-size:12.5px;background:var(--surface);border-radius:6px;padding:1px 5px}
+.bigcount{display:inline-block;animation:pop-in .5s cubic-bezier(.3,.7,.4,1.6) both}
+@media (prefers-reduced-motion:reduce){.ring .breath,.hero::after,#tabbar .fab.nudge::before{animation:none}.check .ico path{stroke-dashoffset:0}}

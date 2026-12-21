@@ -90,10 +90,13 @@ function render(){
   const c=$('#content');
   if(!prefs.setup){c.innerHTML=welcomeView();$('#tabbar').hidden=true;bindWelcome();return}
   $('#tabbar').hidden=false;
+  const fresh=render.last!==view;render.last=view;
   c.innerHTML=view==='verlauf'?historyView():view==='bericht'?reportView():view==='settings'?settingsView():todayView();
   ({heute:bindToday,verlauf:bindHistory,bericht:bindReport,settings:bindSettings}[view]||bindToday)();
   $$('#tabbar [data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go===view));
-  Motion.counters(view);
+  Motion.counters(view);Motion.ink();
+  if(fresh)Motion.stagger(c);
+  const fab=$('#tabbar .fab');if(fab)fab.classList.toggle('nudge',view==='heute'&&!byDay().get(dayKey(new Date()))?.morgen&&!!nextDue()&&nextDue()<=today());
 }
 function go(v){if(v===view){window.scrollTo({top:0,behavior:'smooth'});return}Motion.go(()=>{view=v;render();window.scrollTo(0,0)},v==='settings'?'forward':'fade')}
 
@@ -128,7 +131,7 @@ function todayView(){
    :`<div class="hero-title">Noch nicht gemessen</div><div class="hero-sub">Erst messen, dann die Tablette.</div>
     <button class="btn light" data-measure="morgen">Morgenmessung starten</button>`;
   const week=[...Array(7)].map((_,i)=>{const day=addDays(today(),i-6),e=byDay().get(dayKey(day))?.morgen,isT=i===6;
-    return `<div><span>${wdShort(day)}</span><i class="${e?(inTarget(e)?'ok':'warn'):daily?'':'free'}${isT?' today':''}" title="${e?val(e):'keine Messung'}"></i><small>${e?e.sys:''}</small></div>`}).join('');
+    return `<div style="--i:${i}"><span>${wdShort(day)}</span><i class="${e?(inTarget(e)?'ok':'warn'):daily?'':'free'}${isT?' today':''}" title="${e?val(e):'keine Messung'}"></i><small>${e?e.sys:''}</small></div>`}).join('');
   return `<header class="pagehead"><div class="ph-text"><div class="ph-sub">${icon(new Date().getHours()<17?'sun':'moon')}${fmtLong(new Date())}</div><h1>${greet()}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
   <section class="hero"><svg class="hero-ecg" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62 H150 l9 -14 l10 30 l12 -58 l13 52 l9 -18 l7 8 H400"/></svg><span class="hero-heart" aria-hidden="true">${icon('heart')}</span><div class="hero-label">${m?'Heute morgen · '+timeOf(m.ts):rest&&prev?'Letzte Messung · '+fmtShort(prev.ts):'Heute morgen'}</div>${hero}
    <div class="hero-stats"><div><span>${daily?'Ø 7 Tage':'Ø letzte '+(last7.length||7)+' Werte'}</span><b>${avgVal(last7)}</b></div><div><span>Im Ziel</span><b>${last7.length?inT+' von '+last7.length+(daily?' Tagen':' Werten'):'–'}</b></div></div></section>
@@ -142,7 +145,7 @@ function pillCard(md,k){const on=isTaken(k,md.id),streak=intakeStreak(md.id)>=2?
    <button class="check" data-pill="${md.id}" aria-pressed="${on}" aria-label="${esc(medName(md))} heute eingenommen">${icon('check')}</button>${streak?`<span class="streak">${streak} Tage am Stück</span>`:''}</section>`}
 function bindToday(){
   $$('[data-pill]').forEach(b=>b.onclick=async()=>{const k=dayKey(new Date()),md=prefs.meds.find(x=>x.id===b.dataset.pill),on=!isTaken(k,md.id);await setTaken(k,md.id,on);Motion.tap(on);
-    b.setAttribute('aria-pressed',on);b.closest('.pillcard').classList.toggle('done',on);b.parentElement.querySelector('small').textContent=pillSub(md,k);if(on)toast(medName(md)+' abgehakt')});
+    b.setAttribute('aria-pressed',on);b.closest('.pillcard').classList.toggle('done',on);b.parentElement.querySelector('small').textContent=pillSub(md,k);if(on){Motion.burst(b);toast(medName(md)+' abgehakt')}});
 }
 
 function historyView(){
@@ -163,12 +166,12 @@ function chart(rs,from,days){
   const step=hi-lo>120?30:hi-lo>80?20:15,grid=[];for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)grid.push(v);
   const ms=rs.filter(r=>r.slot==='morgen');
   const line=k=>ms.map(r=>X(r.ts)+','+Y(r[k])).join(' ');
-  const dots=rs.map(r=>`<circle class="${r.slot==='abend'?'a':'m'}${inTarget(r)?'':' hi'}" cx="${X(r.ts)}" cy="${Y(r.sys)}" r="${days>40?2.6:3.6}"><title>${fmtShort(r.ts)} ${timeOf(r.ts)}: ${val(r)}</title></circle>`).join('');
+  const dots=rs.map((r,i)=>`<circle style="--d:${(i/Math.max(1,rs.length)*0.7).toFixed(2)}s" class="pop ${r.slot==='abend'?'a':'m'}${inTarget(r)?'':' hi'}" cx="${X(r.ts)}" cy="${Y(r.sys)}" r="${days>40?2.6:3.6}"><title>${fmtShort(r.ts)} ${timeOf(r.ts)}: ${val(r)}</title></circle>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf der Blutdruckwerte mit Zielbereich">
    ${grid.map(v=>`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${+Y(v)+3}" text-anchor="end">${v}</text>`).join('')}
    <rect class="band" x="${L}" y="${Y(TS)}" width="${W-L-R}" height="${(Y(TS-10)-Y(TS)).toFixed(1)}" rx="3"/>
    <rect class="band" x="${L}" y="${Y(TD)}" width="${W-L-R}" height="${(Y(TD-10)-Y(TD)).toFixed(1)}" rx="3"/>
-   ${ms.length>1?`<polyline class="dia" points="${line('dia')}"/><polyline class="sys" points="${line('sys')}"/>`:''}
+   ${ms.length>1?`<polyline class="dia" pathLength="1" points="${line('dia')}"/><polyline class="sys" pathLength="1" points="${line('sys')}"/>`:''}
    ${rs.map(r=>`<circle class="${r.slot==='abend'?'a':'m'}" cx="${X(r.ts)}" cy="${Y(r.dia)}" r="${days>40?1.8:2.4}" opacity=".55"/>`).join('')}
    ${dots}
    <text x="${L}" y="${H-6}">${fmtDM(from)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">heute</text>
@@ -216,6 +219,14 @@ function settingsView(){
    <div class="list">${prefs.meds.map(md=>`<button class="row" data-med="${md.id}"><span class="tag">${icon('pill')}</span><span class="main"><b>${esc(medName(md))}</b><small>Täglich ${esc(md.time)}</small></span>${icon('chev','ico chev')}</button>`).join('')}</div>
    <button class="btn wide" id="addMed" style="margin-top:${prefs.meds.length?14:0}px">${icon('plus')}Medikament hinzufügen</button>
   </section>
+  <section class="panel"><div class="panel-head"><h2>Apple Health</h2></div>
+   <div class="list">
+    <label class="row" for="hkFile"><span class="tag hk">${icon('heart')}</span><span class="main"><b>Health-Export importieren</b><small>Datei export.zip aus der Health-App</small></span>${icon('chev','ico chev')}</label>
+    <button class="row" id="hkPaste"><span class="tag hk">${icon('share')}</span><span class="main"><b>Aus Kurzbefehl einfügen</b><small>Werte, die dein Kurzbefehl kopiert hat</small></span>${icon('chev','ico chev')}</button>
+   </div>
+   <input type="file" id="hkFile" accept=".zip,.xml,application/zip,text/xml" hidden>
+   <button class="textbtn" id="hkGuide" style="margin-top:6px">So richtest du Export und Kurzbefehl ein</button>
+  </section>
   <section class="panel"><h2 style="margin-bottom:14px">Farbe</h2>
    <div class="palettes">${main.map(p=>`<label class="palette">${radio(p)}<i style="background:${Theme.swatch(p)}"></i><span>${p.name}</span></label>`).join('')}</div>
    <div class="swatchhead"><span>Farbtafel</span><b id="swatchName">${sel.hex?esc(sel.name):''}</b></div>
@@ -249,6 +260,8 @@ function bindSettings(){
     prefs=await Store.setPrefs({[t.name]:v});toast('Gespeichert')};
   $('#prefForm').onsubmit=e=>e.preventDefault();
   $('#addMed').onclick=()=>medSheet(null);
+  $('#hkFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importHealthFile(f)};
+  $('#hkPaste').onclick=pasteShortcut;$('#hkGuide').onclick=healthGuide;
   $$('[data-med]').forEach(b=>b.onclick=()=>medSheet(prefs.meds.find(m=>m.id===b.dataset.med)));
   $('#backup').onclick=async()=>{const data=await Store.exportAll(),blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),name='Blutdruck-Sicherung-'+dayKey(new Date())+'.json',f=new File([blob],name,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Blutdruck-Sicherung'});return}catch(e){if(e.name==='AbortError')return}}
@@ -291,6 +304,48 @@ function medSheet(md){
   const del=$('#mdDel');if(del)del.onclick=async e=>{if(!confirmTwice(e.currentTarget,'Wirklich entfernen?'))return;prefs=await Store.setPrefs({meds:prefs.meds.filter(m=>m.id!==md.id)});recalc();closeSheet();render();toast(medName(md)+' entfernt')};
 }
 
+// ---------- Apple Health ----------
+async function importHealthFile(file){
+  openSheet(`<div class="steplabel"><b>Apple Health</b><button class="closebtn" data-close>Abbrechen</button></div><h2>Export wird gelesen</h2><p class="lead">Das kann bei großen Exporten eine Minute dauern. Die Datei verlässt dein Gerät nicht.</p><div class="loadbar"><i id="hkBar"></i></div><p class="note" id="hkInfo">Start…</p>`);
+  const mb=file.size/1048576;
+  try{const found=await Health.fromFile(file,(n,pass)=>{const bar=$('#hkBar'),info=$('#hkInfo');if(!bar)return;const total=file.name.endsWith('.zip')?mb*9:mb,done=n/1048576;bar.style.width=Math.min(98,(pass-1)*50+done/total*50)+'%';info.textContent=(pass===1?'Blutdruck suchen':'Puls zuordnen')+' · '+Math.round(done)+' MB gelesen'});
+    if($('#dialog').open)importSheet(found,'Health-Export')}
+  catch(err){console.error(err);if($('#dialog').open)openSheet(`<div class="steplabel"><b>Apple Health</b><button class="closebtn" data-close>Schließen</button></div><h2>Das hat nicht geklappt</h2><p class="lead">${esc(err.message||'Die Datei konnte nicht gelesen werden.')}</p><button class="btn big" data-close>Okay</button>`)}
+}
+async function pasteShortcut(){
+  let t='';try{t=await navigator.clipboard.readText()}catch{}
+  if(!t.trim()){openSheet(`<div class="steplabel"><b>Kurzbefehl</b><button class="closebtn" data-close>Abbrechen</button></div><h2>Text einfügen</h2><p class="lead">Lass zuerst deinen Kurzbefehl laufen. Falls das Einfügen nicht automatisch klappt, füge den Text hier ein.</p><div class="field"><textarea id="hkText" rows="5" placeholder="S|2026-12-21T07:10:00+01:00|124"></textarea></div><button class="btn primary big" id="hkGo">Werte suchen</button>`);
+    $('#hkGo').onclick=()=>importSheet(Health.fromText($('#hkText').value),'Kurzbefehl');return}
+  importSheet(Health.fromText(t),'Kurzbefehl');
+}
+function importSheet(found,src){
+  const fresh=Health.onlyNew(found,readings),f=fresh[0],l=fresh[fresh.length-1];
+  openSheet(`<div class="steplabel"><b>${esc(src)}</b><button class="closebtn" data-close>Abbrechen</button></div>
+  ${fresh.length?`<h2><span class="bigcount" data-to="${fresh.length}">${fresh.length}</span> neue Messungen</h2><p class="lead">${fmtDate(f.ts)} bis ${fmtDate(l.ts)}${found.length>fresh.length?' · '+(found.length-fresh.length)+' sind schon in der App':''}. Mehrere Werte kurz hintereinander werden wie bei der geführten Messung zusammengefasst.</p>
+   <div class="list" style="margin:0 -8px 16px">${fresh.slice(-4).reverse().map(r=>`<div class="row"><span class="tag">${icon(r.slot==='abend'?'moon':'sun')}</span><span class="main"><b>${fmtShort(r.ts)}</b><small>${timeOf(r.ts)}${r.pulse?' · Puls '+r.pulse:''}${r.singles.length>1?' · '+r.singles.length+' Einzelwerte':''}</small></span><span class="val">${val(r)}</span></div>`).join('')}</div>
+   <button class="btn primary big" id="hkSave">${fresh.length===1?'Messung':fresh.length+' Messungen'} übernehmen</button>`
+  :`<h2>Nichts Neues gefunden</h2><p class="lead">${found.length?'Alle '+found.length+' Messungen sind schon in der App.':'In den Daten war kein Blutdruck. Prüfe, ob dein Messgerät in Apple Health schreibt.'}</p><button class="btn big" data-close>Okay</button>`}`);
+  const b=$('#hkSave');if(b)b.onclick=async()=>{b.disabled=true;for(const r of fresh)readings.push(await Store.addReading(r));readings.sort((a,c)=>a.ts<c.ts?-1:1);Motion.tap(true);Motion.burst(b);closeSheet();Motion.go(()=>{view='verlauf';render()});toast(fresh.length+' Messungen übernommen')};
+}
+function healthGuide(){
+  openSheet(`<div class="steplabel"><b>Apple Health</b><button class="closebtn" data-close>Schließen</button></div>
+  <h2>Werte aus Health holen</h2><p class="lead">Webseiten dürfen Health nicht direkt lesen. Mit einem dieser beiden Wege kommen die Werte deines Messgeräts trotzdem hierher.</p>
+  <div class="guide"><h3>Einmalig: alles importieren</h3><ol>
+   <li>Health-App öffnen, oben rechts auf dein Profilbild tippen.</li>
+   <li>Ganz unten <b>Alle Gesundheitsdaten exportieren</b> wählen und warten.</li>
+   <li><b>In Dateien sichern</b> wählen.</li>
+   <li>Hier <b>Health-Export importieren</b> tippen und die Datei <i>Export.zip</i> auswählen.</li></ol></div>
+  <div class="guide"><h3>Regelmäßig: per Kurzbefehl</h3><ol>
+   <li>Kurzbefehle-App öffnen, mit <b>+</b> einen neuen Kurzbefehl anlegen, Name „Blutdruck holen“.</li>
+   <li>Aktion <b>Health-Samples suchen</b>: Typ <i>Blutdruck (systolisch)</i>, Startdatum <i>in den letzten 14 Tagen</i>.</li>
+   <li>Aktion <b>Wiederholen mit jedem</b>, darin <b>Datum formatieren</b> (Startdatum des Elements, Format <i>ISO 8601</i>, Uhrzeit einschließen) und <b>Text</b>: <code>S|[formatiertes Datum]|[Wert]</code>.</li>
+   <li>Dasselbe für <i>Blutdruck (diastolisch)</i> mit <code>D|…</code> und optional <i>Herzfrequenz</i> mit <code>P|…</code>.</li>
+   <li>Aktion <b>Text</b> mit den drei Wiederholungsergebnissen untereinander, danach <b>In Zwischenablage kopieren</b>.</li>
+   <li>Kurzbefehl laufen lassen, diese App öffnen und <b>Aus Kurzbefehl einfügen</b> tippen.</li></ol>
+   <p class="note" style="margin:8px 0 0">Tipp: In der Kurzbefehle-App unter Automation kannst du ihn jeden Morgen automatisch laufen lassen.</p></div>
+  <button class="btn big" data-close>Alles klar</button>`);
+}
+
 // ---------- Geführte Messung ----------
 // Ablauf nach Deutscher Hochdruckliga: Ruhephase, drei Messungen mit Pause, gewertet wird der Mittelwert aus 2. und 3.
 const Measure=(()=>{
@@ -307,14 +362,15 @@ const Measure=(()=>{
     const ring=$('#ring');if(!ring){stop();return}
     const left=Math.max(0,st.ends-Date.now()),p=100-left/(st.total*1000)*100,s=Math.ceil(left/1000);
     ring.style.setProperty('--p',p.toFixed(1));$('#ringT').textContent=Math.floor(s/60)+':'+pad(s%60);
+    if(st.step==='rest'&&left>0)$('#ringS').textContent=((Date.now()-st.t0)%10000)<4000?'Einatmen':'Ausatmen';
     if(left<=0){stop();Motion.tap(true);$('#ringS').textContent=st.step==='rest'?'Bereit':'Jetzt messen';const b=$('#mNext');if(b)b.classList.add('primary')}
   }
-  function countdown(sec){st.total=sec;st.ends=Date.now()+sec*1000;stop();timer=setInterval(tick,250);tick()}
+  function countdown(sec){st.t0=Date.now();st.total=sec;st.ends=Date.now()+sec*1000;stop();timer=setInterval(tick,250);tick()}
   const head=label=>`<div class="steplabel"><b>${label}</b><button class="closebtn" data-close>Abbrechen</button></div>${bar()}`;
   function dials(v){return `<div class="readout">${[['Sys','mmHg',0],['Dia','mmHg',1],['Puls','/min',2]].map(([l,u,k])=>`<div class="dial"><span>${l}</span><button type="button" data-inc="${k}" aria-label="${l} plus eins">+</button><input inputmode="numeric" pattern="[0-9]*" maxlength="3" data-k="${k}" value="${v[k]}" aria-label="${l}"><button type="button" data-dec="${k}" aria-label="${l} minus eins">−</button><small>${u}</small></div>`).join('')}</div>`}
   function bindDials(v){
     $$('#sheet [data-inc],#sheet [data-dec]').forEach(b=>{const k=+(b.dataset.inc??b.dataset.dec),d=b.dataset.inc!=null?1:-1;let hold=null;
-      const bump=()=>{v[k]=Math.max(20,Math.min(300,(+v[k]||0)+d));$(`#sheet input[data-k="${k}"]`).value=v[k]};
+      const bump=()=>{v[k]=Math.max(20,Math.min(300,(+v[k]||0)+d));const inp=$(`#sheet input[data-k="${k}"]`);inp.value=v[k];inp.classList.remove('up','down');void inp.offsetWidth;inp.classList.add(d>0?'up':'down')};
       b.onclick=()=>{bump();Motion.tap()};b.onpointerdown=()=>{hold=setTimeout(function rep(){bump();hold=setTimeout(rep,70)},450)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(hold)});
     $$('#sheet input[data-k]').forEach(i=>{i.onfocus=()=>i.select();i.oninput=()=>{i.value=i.value.replace(/\D/g,'').slice(0,3);v[+i.dataset.k]=+i.value||0}});
   }
@@ -325,7 +381,7 @@ const Measure=(()=>{
     if(s==='rest'){
       h=head(slotTxt+' · Vorbereitung')+`<div class="stepbody">${seg('slot',[['morgen','Morgens'],['abend','Abends']],st.slot,'inset')}<h2>Kurz zur Ruhe kommen</h2>
       <ul class="tips"><li>${icon('check')}Sitzen, anlehnen, Füße flach auf den Boden</li><li>${icon('check')}Manschette am Oberarm auf Herzhöhe</li><li>${icon('check')}Nicht sprechen${st.slot==='morgen'?', Tablette erst danach':''}</li></ul>
-      <div class="ring" id="ring"><div><span><b id="ringT">0:00</b><small id="ringS">Ruhephase</small></span></div></div>
+      <div class="ring" id="ring"><i class="breath"></i><div><span><b id="ringT">0:00</b><small id="ringS">Einatmen</small></span></div></div>
       <button class="btn big" id="mNext">Erste Messung eintragen</button>
       <button class="textbtn" id="mQuick" style="display:flex;margin:8px auto 0">Einzelwert eintragen oder nachtragen</button></div>`;
     }else if(s==='pause'){
@@ -354,6 +410,7 @@ const Measure=(()=>{
       <button class="btn primary big" id="mSave">Speichern</button></div>`;
     }
     openSheet(h);bindStep();
+    if(s==='result'){const rb=$('#sheet .result b');if(rb){Motion.countUp(rb);if(judge({sys:result()[0],dia:result()[1]}).key==='ok')setTimeout(()=>Motion.burst(rb,true),380)}}
     if(s==='rest')countdown(prefs.restSec);else if(s==='pause')countdown(prefs.pauseSec);
   }
   const pauseLabel=()=>{const p=+prefs.pauseSec;return p%60?p+' Sekunden':p===60?'1 Minute':p/60+' Minuten'};
@@ -378,7 +435,7 @@ const Measure=(()=>{
     const r=await Store.addReading({ts:when.toISOString(),slot:st.slot,sys:v[0],dia:v[1],pulse:v[2]||null,singles,note:st.note.trim()});
     readings.push(r);readings.sort((a,b)=>a.ts<b.ts?-1:1);
     const k=dayKey(when);for(const [id,on] of Object.entries(st.picks||{}))if(on!==isTaken(k,id))await setTaken(k,id,on,st.backfill?when:new Date());
-    Motion.tap(true);closeSheet();const back=st.backfill;Motion.go(()=>{view=back?'verlauf':'heute';render()});toast((back?'Nachgetragen: ':'Gespeichert: ')+v[0]+'/'+v[1]);
+    Motion.tap(true);Motion.burst($('#mSave'));closeSheet();const back=st.backfill;Motion.go(()=>{view=back?'verlauf':'heute';render()});toast((back?'Nachgetragen: ':'Gespeichert: ')+v[0]+'/'+v[1]);
   }
   function backfill(){start('morgen');stop();const y=addDays(new Date(),-1);y.setHours(7,30,0,0);st.when=y;st.step='quick';st.quick=true;st.backfill=true;draw()}
   return {start,stop,backfill};
@@ -399,6 +456,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dayKey(ne
   try{await load();await Theme.init()}catch(err){console.error(err);$('#content').innerHTML='<div class="empty">Der Speicher dieses Browsers ist nicht verfügbar. Im privaten Modus funktioniert die App nicht.</div>';return}
   if(!prefs.setup&&readings.length)prefs=await Store.setPrefs({setup:1});
   render();
+  if(location.hash.startsWith('#hk=')&&prefs.setup){const t=decodeURIComponent(location.hash.slice(4));history.replaceState(null,'',location.pathname);importSheet(Health.fromText(t),'Kurzbefehl')}
   if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 })();
