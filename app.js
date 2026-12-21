@@ -96,6 +96,8 @@ function bindChips(sel){$$('#sheet [data-tag]').forEach(b=>b.onclick=()=>{const 
 
 // ---------- Hilfen ----------
 function toast(text,error=false){const t=$('#toast');try{t.hidePopover?.();t.showPopover?.()}catch{}t.innerHTML=icon(error?'alert':'check')+`<span>${esc(text)}</span>`;t.className='show'+(error?' error':'');clearTimeout(toast.t);toast.t=setTimeout(()=>{t.className='';setTimeout(()=>{try{t.hidePopover?.()}catch{}},300)},error?6000:2600)}
+const greetWord=()=>{const h=new Date().getHours();return h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend'};
+const dayOfYear=d=>Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
 const greet=()=>{const h=new Date().getHours();const n=prefs.name?', '+esc(prefs.name.split(' ')[0]):'';return (h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend')+n};
 function seg(name,opts,cur,cls=''){return `<div class="segmented ${cls}" role="radiogroup">${opts.map(([v,l])=>`<label><input type="radio" name="${name}" value="${v}" ${String(v)===String(cur)?'checked':''}><span>${l}</span></label>`).join('')}</div>`}
 
@@ -109,7 +111,7 @@ function render(){
   c.innerHTML=view==='verlauf'?historyView():view==='bericht'?reportView():view==='settings'?settingsView():todayView();
   ({heute:bindToday,verlauf:bindHistory,bericht:bindReport,settings:bindSettings}[view]||bindToday)();
   $$('#tabbar [data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go===view));
-  Motion.counters(view);Motion.ink();
+  Motion.counters(view);Motion.roll(c);Motion.ink();
   if(fresh)Motion.stagger(c);
   const fab=$('#tabbar .fab');if(fab)fab.classList.toggle('nudge',view==='heute'&&!byDay().get(dayKey(new Date()))?.morgen&&!!nextDue()&&nextDue()<=today());
 }
@@ -118,7 +120,7 @@ function go(v){if(v===view){window.scrollTo({top:0,behavior:'smooth'});return}Mo
 function welcomeView(){
   return `<section class="welcome">
   <div class="mark">${icon('pulse')}</div>
-  <h1>Blutdruck,<br>ganz in Ruhe.</h1>
+  <h1 class="display"><span class="ln"><span>Blutdruck,</span></span><span class="ln"><span><em>ganz in Ruhe.</em></span></span></h1>
   <p class="lead">Jeden Morgen geführt messen, Tablette abhaken und dem Arzt einen schönen Bericht zeigen.</p>
   <div class="trust"><span>${icon('lock')}Ohne Konto</span><span>${icon('offline')}Funktioniert offline</span><span>${icon('heart')}Daten bleiben auf dem Gerät</span></div>
   <form id="setupForm" class="panel">
@@ -139,20 +141,28 @@ function todayView(){
   const daily=every()===1,last7=daily?morningsBetween(addDays(today(),-6),today()):lastMornings(7),inT=last7.filter(inTarget).length;
   const due=nextDue(),rest=!m&&!daily&&readings.length&&!(due&&due<=today()),prev=rest&&lastMorningBefore(addDays(today(),1));
   const j=m&&judge(m),tr=Insights.trend(readings),W=mw();
-  const hero=rest&&prev?`<div class="hero-value" data-big="${prev.id}" role="button" tabindex="0" aria-label="Groß anzeigen"><b data-count>${val(prev)}</b><span>mmHg</span></div>
+  const hero=rest&&prev?`<div class="hero-value" data-big="${prev.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(prev)}"><b data-roll>${val(prev)}</b><span>mmHg</span></div>
     <div class="hero-sub">${due?'Nächste Messung '+(dayKey(due)===dayKey(addDays(today(),1))?'morgen':'am '+fmtLong(due)):'Du misst, wann du möchtest.'}</div>
-    <button class="btn light" data-measure="morgen">Trotzdem jetzt messen</button>`:m?`<div class="hero-value" data-big="${m.id}" role="button" tabindex="0" aria-label="Groß anzeigen"><b data-count>${val(m)}</b><span>mmHg</span></div>
+    <button class="btn light" data-measure="morgen">Trotzdem jetzt messen</button>`:m?`<div class="hero-value" data-big="${m.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(m)}"><b data-roll>${val(m)}</b><span>mmHg</span></div>
     <div class="hero-sub"><i class="dot ${j.key==='ok'?'ok':'warn'}"></i>${j.text}${m.pulse?' · Puls '+m.pulse:''}</div>`
    :`<div class="hero-title">Noch nicht gemessen</div><div class="hero-sub">Erst messen, dann die Tablette.</div>
     <button class="btn light" data-measure="morgen">Morgenmessung starten</button>`;
   const week=[...Array(7)].map((_,i)=>{const day=addDays(today(),i-6),e=byDay().get(dayKey(day))?.morgen,isT=i===6;
     return `<div style="--i:${i}"><span>${wdShort(day)}</span><i class="${e?(inTarget(e)?'ok':'warn'):daily?'':'free'}${isT?' today':''}" title="${e?val(e):'keine Messung'}"></i><small>${e?e.sys:''}</small></div>`}).join('');
-  return `<header class="pagehead"><div class="ph-text"><div class="ph-sub">${icon(new Date().getHours()<17?'sun':'moon')}${fmtLong(new Date())}</div><h1>${greet()}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
+  const now=new Date(),first=prefs.name?esc(prefs.name.split(' ')[0]):'',st=prefs.meds.length?Math.max(...prefs.meds.map(x=>intakeStreak(x.id))):0;
+  const tick=[last7.length?`Ø ${daily?'7 Tage':'zuletzt'} <b>${avgVal(last7)}</b>`:'',tr?`Trend <b>${tr.dir==='down'?'↘ '+Math.abs(tr.sys)+' mmHg':tr.dir==='up'?'↗ '+tr.sys+' mmHg':'stabil'}</b>`:'',last7.length?`Im Ziel <b>${inT}/${last7.length}</b>`:'',st>=2?`<b>${st}</b> Tage ${esc(prefs.meds.length===1?prefs.meds[0].name:'Tabletten')} am Stück`:'',W&&W.phase!=='past'?`Arzttermin <b>${fmtDM(W.a)}</b>`:'',readings.length?`<b>${readings.length}</b> Messungen`:'',`Ziel unter <b>${prefs.targetSys}/${prefs.targetDia}</b>`].filter(Boolean);
+  const tk=tick.map(t=>`<span>${t}</span><i>✦</i>`).join('');
+  return `<header class="masthead"><div class="mh-row"><span class="issue">Nº ${dayOfYear(now)} <i></i> ${now.toLocaleDateString('de-DE',{weekday:'long'})} <i></i> ${fmtDate(now)}</span><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></div>
+   <h1 class="display"><span class="ln"><span>${greetWord()}${first?'':'.'}</span></span>${first?`<span class="ln"><span><em>${first}</em>.</span></span>`:''}</h1></header>
+  ${tick.length>1?`<div class="ticker" aria-hidden="true"><div class="tk">${tk}${tk}</div></div>`:''}
   <section class="hero"><svg class="hero-ecg" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62 H150 l9 -14 l10 30 l12 -58 l13 52 l9 -18 l7 8 H400"/></svg><span class="hero-heart" aria-hidden="true">${icon('heart')}</span><div class="hero-label">${m?'Heute morgen · '+timeOf(m.ts):rest&&prev?'Letzte Messung · '+fmtShort(prev.ts):'Heute morgen'}</div>${hero}
    <div class="hero-stats"><div><span>${daily?'Ø 7 Tage':'Ø letzte '+(last7.length||7)+' Werte'}</span><b>${avgVal(last7)}</b>${trendChip(tr)}</div><div><span>Im Ziel</span><b>${last7.length?inT+' von '+last7.length+(daily?' Tagen':' Werten'):'–'}</b></div></div></section>
   ${mwCard(W)}
+  <div class="kicker"><b>01</b>${prefs.meds.length>1?'Medikamente':'Tablette'}</div>
   ${prefs.meds.length?prefs.meds.map(md=>pillCard(md,k)).join(''):`<button class="panel rowbtn" data-go="settings"><div class="tag">${icon('pill')}</div><div class="main"><b>Medikament eintragen</b><small>Dann kannst du die Einnahme jeden Tag abhaken</small></div>${icon('chev','ico chev')}</button>`}
+  <div class="kicker"><b>02</b>Abend</div>
   <button class="panel rowbtn" data-measure="abend"><div class="tag">${icon('moon')}</div><div class="main">${a?`<b>Abends · <span class="num">${val(a)}</span></b><small>${timeOf(a.ts)}${a.pulse?' · Puls '+a.pulse:''} · ${judge(a).text}</small>`:`<b>Abendmessung</b><small>${W?.phase==='during'?'Messwoche: heute Abend noch messen':'Optional, zum Beispiel in der Messwoche vor dem Arzttermin'}</small>`}</div>${icon('chev','ico chev')}</button>
+  <div class="kicker"><b>03</b>Woche</div>
   <section class="panel"><div class="panel-head"><h2>Diese Woche</h2><span>${daily?'dokumentiert '+last7.length+' von 7':(()=>{const n=morningsBetween(addDays(today(),-6),today()).length;return n===1?'1 Messung':n+' Messungen'})()}</span></div><div class="week">${week}</div></section>`;
 }
 function mwCard(W){
@@ -182,7 +192,7 @@ function historyView(){
     return `<button class="row" data-id="${r.id}"><span class="tag">${icon(r.slot==='abend'?'moon':'sun')}</span><span class="main"><b>${isT?'Heute':isY?'Gestern':fmtShort(r.ts)}</b><small>${timeOf(r.ts)}${r.pulse?' · Puls '+r.pulse:''}${r.slot==='morgen'&&intakes.has(k)?' · '+esc(prefs.meds.length===1?prefs.meds[0].name:'Tabletten')+' ✓':''}${r.note?' · '+esc(r.note):''}${tagEmo(r)}</small></span><span class="val">${val(r)}<small class="${j.cls}">${j.key==='ok'?'im Ziel':j.text.replace(' über dem Ziel','').toLowerCase()}</small></span></button>`}).join('');
   return `<header class="pagehead"><div class="ph-text"><h1>Verlauf</h1><p>Zielbereich unter ${prefs.targetSys}/${prefs.targetDia} mmHg</p></div><button class="btn small" id="backfill">${icon('plus')}Nachtragen</button></header>
   ${seg('range',[[7,'7 Tage'],[30,'30 Tage'],[90,'90 Tage']],range)}
-  <section class="panel"><div class="kpis plain" style="margin-bottom:12px"><div><span>Ø morgens</span><b data-count>${avgVal(ms)}</b></div><div><span>Im Ziel</span><b>${ms.length?Math.round(ms.filter(inTarget).length/ms.length*100)+' %':'–'}</b></div></div>
+  <section class="panel"><div class="kpis plain" style="margin-bottom:12px"><div><span>Ø morgens</span><b data-roll>${avgVal(ms)}</b></div><div><span>Im Ziel</span><b>${ms.length?Math.round(ms.filter(inTarget).length/ms.length*100)+' %':'–'}</b></div></div>
    <div class="chart">${chart(rs,from,range)}</div>
    <div class="legend"><span><i class="l-sys"></i>systolisch</span><span><i class="l-dia"></i>diastolisch</span><span><i class="l-a"></i>abends</span><span><i class="l-hi"></i>über Ziel</span></div></section>
   ${calendarPanel()}
