@@ -65,5 +65,9 @@ const Motion=(()=>{
   // Ergebnis „124/79“ zählt hoch
   function countUp(el){const to=el.textContent.split('/').map(Number);if(calm()||to.some(isNaN))return;const t0=performance.now(),dur=650;
     const step=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,4);el.textContent=to.map(v=>Math.round(v*(.7+.3*e))).join('/');if(p<1)requestAnimationFrame(step)};el.textContent=to.map(v=>Math.round(v*.7)).join('/');requestAnimationFrame(step)}
-  return {go,counters,tap,calm,ink,stagger,burst,countUp};
+  // Feiner Klick pro Schritt beim Wischen (gedrosselt)
+  let tt=0;function tick(){const n=performance.now();if(n-tt<32)return;tt=n;try{if(navigator.vibrate){navigator.vibrate(5);return}}catch{}tap()}
+  // Kurzes Aufploppen eines Elements
+  function pop(el){if(calm()||!el?.animate)return;el.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:280,easing:'cubic-bezier(.3,1.6,.5,1)'})}
+  return {go,counters,tap,tick,pop,calm,ink,stagger,burst,countUp};
 })();
