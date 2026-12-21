@@ -232,6 +232,7 @@ function settingsView(){
    <div class="swatchhead"><span>Farbtafel</span><b id="swatchName">${sel.hex?esc(sel.name):''}</b></div>
    <div class="swatches">${more.map(p=>`<label class="swatch" title="${p.name}" style="--c:${p.hex}">${radio(p)}<span>${p.name}</span></label>`).join('')}</div>
    ${seg('mode',[['system','Automatisch'],['light','Hell'],['dark','Dunkel']],Theme.get().mode,'inset')}
+   <p class="muted small" style="margin:0">Auch das App-Symbol bekommt diese Farbe. Auf dem Home-Bildschirm erscheint sie, wenn du die App dort neu hinzufügst.</p>
   </section>
   <form class="panel" id="prefForm"><h2 style="margin-bottom:14px">Für den Bericht</h2>
    <div class="formgrid"><div class="field"><label for="pName">Name</label><input id="pName" name="name" value="${esc(prefs.name)}" autocomplete="name"></div>
@@ -338,7 +339,7 @@ function healthGuide(){
   <div class="guide"><h3>Regelmäßig: per Kurzbefehl</h3><ol>
    <li>Kurzbefehle-App öffnen, mit <b>+</b> einen neuen Kurzbefehl anlegen, Name „Blutdruck holen“.</li>
    <li>Aktion <b>Health-Samples suchen</b>: Typ <i>Blutdruck (systolisch)</i>, Startdatum <i>in den letzten 14 Tagen</i>.</li>
-   <li>Aktion <b>Wiederholen mit jedem</b>, darin <b>Datum formatieren</b> (Startdatum des Elements, Format <i>ISO 8601</i>, Uhrzeit einschließen) und <b>Text</b>: <code>S|[formatiertes Datum]|[Wert]</code>.</li>
+   <li>Aktion <b>Wiederholen mit jedem</b>, darin eine Aktion <b>Text</b>: <code>S|[Startdatum]|[Wert]</code>. Die Variablen in eckigen Klammern tippst du über die Leiste über der Tastatur (Wiederholungsobjekt → Startdatum bzw. Wert).</li>
    <li>Dasselbe für <i>Blutdruck (diastolisch)</i> mit <code>D|…</code> und optional <i>Herzfrequenz</i> mit <code>P|…</code>.</li>
    <li>Aktion <b>Text</b> mit den drei Wiederholungsergebnissen untereinander, danach <b>In Zwischenablage kopieren</b>.</li>
    <li>Kurzbefehl laufen lassen, diese App öffnen und <b>Aus Kurzbefehl einfügen</b> tippen.</li></ol>
