@@ -1,0 +1,154 @@
+/* =====================================================================
+   Sport: High-Tech-Fitness-Look. Geist für alles, Geist Mono für Etiketten.
+   Tiefes Schwarz (bzw. kühles Weiß), Leuchtfarbe aus der gewählten Palette,
+   Aktivitätsringe, Zonen, Kachel-Raster.
+   ===================================================================== */
+@font-face{font-family:"Geist";src:url("vendor/fonts/Geist.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("vendor/fonts/GeistMono.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{--font:"Geist","Inter",system-ui,sans-serif;--display:"Geist","Inter",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;
+  --neon:var(--hero-b);--neon-2:color-mix(in oklab,var(--hero-b) 55%,#fff);--neon-3:color-mix(in oklab,var(--hero-b) 45%,#ffc24a);
+  --bg:#f1f1f3!important;--surface:#ffffff!important;--surface-2:#f5f5f7!important;--ink:#0b0b0d!important;--muted:#6e6e76!important;--line:rgba(0,0,0,.07)!important;--hair:rgba(0,0,0,.07);--radius:26px;
+  --glow:0 0 22px color-mix(in srgb,var(--neon) 55%,transparent)}
+:root[data-dark]{--bg:#060607!important;--surface:#111113!important;--surface-2:#19191c!important;--ink:#f5f5f6!important;--muted:#8a8a93!important;--line:rgba(255,255,255,.08)!important;--hair:rgba(255,255,255,.08);
+  --neon:color-mix(in oklab,var(--hero-b) 88%,#fff 12%);--brand:var(--neon)!important;--brand-ink:#fff!important}
+body{font-family:var(--font);background:var(--bg);font-feature-settings:"ss01","tnum";letter-spacing:-.005em}
+body::before{display:none}
+:root[data-dark] body{background:radial-gradient(700px 420px at 50% -120px,color-mix(in srgb,var(--neon) 22%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
+.mono{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* Kopf */
+.sporthead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(20px + env(safe-area-inset-top)) 2px 18px}
+.sporthead .mono{display:flex;align-items:center;gap:8px}.sporthead .mono i{width:5px;height:5px;border-radius:50%;background:var(--neon);box-shadow:var(--glow)}
+.sporthead h1{font-size:28px;font-weight:650;letter-spacing:-.035em;margin-top:6px;line-height:1.1}
+.iconbtn{background:var(--surface);border:1px solid var(--line);border-radius:50%;color:var(--ink)}
+.pagehead h1{font-family:var(--display);text-transform:none;font-size:40px;font-weight:700;letter-spacing:-.045em;line-height:1}
+.pagehead p{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;font-weight:500}
+
+/* Ringkarte */
+.hero.ringcard{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:32px;padding:22px 20px 20px;box-shadow:none;margin:0 0 12px;overflow:hidden}
+:root[data-dark] .hero.ringcard{background:radial-gradient(120% 60% at 50% 0,color-mix(in srgb,var(--neon) 14%,transparent),transparent 60%),var(--surface)}
+.hero.ringcard::after,.hero.ringcard::before{display:none}
+.ringwrap{position:relative;width:min(100%,290px);aspect-ratio:1;margin:4px auto 8px}
+.rings{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.rings circle{fill:none;stroke-width:15}
+.rbg{stroke:color-mix(in srgb,var(--rc) 16%,transparent)}
+.rfg{stroke:var(--rc);stroke-linecap:round;stroke-dasharray:100px;stroke-dashoffset:calc((100 - var(--p))*1px);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--rc) 70%,transparent));animation:ring 1.6s var(--d) cubic-bezier(.2,.8,.2,1) both}
+@keyframes ring{from{stroke-dashoffset:100px}}
+.r0{--rc:var(--neon)}.r1{--rc:var(--neon-2)}.r2{--rc:var(--neon-3)}
+.ringcenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.ringcard .hero-value{flex-direction:column;align-items:center;gap:0;margin:0;cursor:zoom-in}
+.ringcard .hero-value b{font-family:var(--display);font-size:62px;font-weight:750;letter-spacing:-.06em;line-height:.9;white-space:nowrap}
+.ringcard .hero-value b.dia{font-size:30px;font-weight:600;color:var(--muted);letter-spacing:-.04em;margin-top:4px}
+.ringempty b{display:block;font-size:56px;font-weight:300;color:var(--muted);line-height:1}
+.ringlegend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}
+.rl{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:16px;background:var(--surface-2)}
+.rl i{width:8px;height:8px;border-radius:50%;background:var(--rc);box-shadow:0 0 10px var(--rc)}
+.rl b{font-size:17px;font-weight:700;letter-spacing:-.03em}
+/* Zonen */
+.zones{padding:14px 0 2px;border-top:1px solid var(--line)}
+.zhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.zhead b{font-size:15px;font-weight:650}
+.zbar{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.zbar i{height:12px;border-radius:99px;opacity:.22;transform-origin:center;animation:zin .5s calc(var(--i)*70ms) var(--spring) both}
+.zbar i.on{opacity:1;transform:scaleY(1.5);box-shadow:0 0 16px currentColor}
+.z0{background:#2fd08a;color:#2fd08a}.z1{background:#9bd54b;color:#9bd54b}.z2{background:#ffcc33;color:#ffcc33}.z3{background:#ff8a3d;color:#ff8a3d}.z4{background:#ff3b4f;color:#ff3b4f}
+@keyframes zin{from{transform:scaleX(0)}}
+.zscale{display:grid;grid-template-columns:repeat(5,1fr);margin-top:8px;text-align:center;font-size:9.5px}
+.btn.go{margin-top:16px;background:linear-gradient(135deg,var(--hero-a),var(--neon));color:#fff;border:0;box-shadow:0 10px 30px -10px var(--neon);gap:10px}
+.btn.go .ico{width:20px;height:20px;stroke-width:2.4}
+
+/* Kacheln */
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
+.tile{position:relative;overflow:hidden;min-height:128px;padding:16px;border-radius:24px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;animation:rise .55s calc(var(--i,0)*60ms) var(--ease) both}
+.tile:nth-child(2){--i:1}.tile:nth-child(3){--i:2}.tile:nth-child(4){--i:3}
+.tile>b{font-size:32px;font-weight:750;letter-spacing:-.05em;line-height:1;display:flex;align-items:baseline;gap:3px}
+.tile>b small{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0}
+.tile .trend{background:var(--surface-2);color:var(--ink);margin-top:auto}
+.tile b[data-roll] span{font:inherit}
+.spark{position:absolute;left:0;right:0;bottom:30px;height:36px;width:100%;opacity:.9}
+.spark polyline{fill:none;stroke:var(--neon);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:0;animation:draw 1.4s .3s var(--ease) both;filter:drop-shadow(0 0 4px var(--neon))}
+@keyframes draw{from{stroke-dashoffset:1}}
+.dots{display:flex;gap:5px;margin-top:auto}.dots i{width:14px;height:14px;border-radius:5px;background:var(--neon);box-shadow:0 0 8px color-mix(in srgb,var(--neon) 60%,transparent)}.dots i.warn{background:#ffb23f;box-shadow:none}
+.tile.pulse .hb{position:absolute;right:14px;bottom:14px;width:34px;height:34px;fill:var(--neon);stroke:none;filter:drop-shadow(0 0 10px var(--neon));animation:beat var(--beat) infinite}
+.flame{position:absolute;right:12px;bottom:10px;font-size:30px;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-5px) rotate(-6deg)}}
+
+/* Rubriken */
+.kicker{margin:26px 4px 10px;padding:0;font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.1em;align-items:center}
+.kicker b{font-family:var(--mono);font-size:10.5px;font-weight:600;line-height:1;color:var(--neon);-webkit-text-stroke:0;letter-spacing:0;animation:none!important}
+.kicker::after{background:var(--line);margin:0}
+
+/* Karten, Listen, Knöpfe */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:none;padding:18px}
+.panel-head h2,.panel>h2{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.1em}
+.panel-head span{font-family:var(--mono);font-size:10px;letter-spacing:.06em}
+.kpis b,.row .val,.week small,.cd,.cmp b,.fx b,.singles span{font-family:var(--display);letter-spacing:-.04em}
+.kpis span,.hero-stats span{font-family:var(--mono);font-weight:500;letter-spacing:.08em}
+.kpis div{border-top:0}
+.btn{font-weight:600;letter-spacing:-.01em}
+.btn.primary{background:var(--neon);border-color:var(--neon);color:#fff;box-shadow:0 10px 26px -12px var(--neon)}
+:root[data-dark] .btn.primary{background:var(--neon);border-color:var(--neon);color:#fff}
+.segmented{background:var(--surface-2);border:1px solid var(--line)}
+.segmented input:checked+span{background:var(--neon);color:#fff;box-shadow:0 6px 16px -6px var(--neon)}
+.segmented span{font-family:var(--mono);font-weight:500;letter-spacing:.06em}
+.tag,.badge-ico{background:color-mix(in srgb,var(--neon) 14%,transparent);color:var(--neon)}
+.pillcard .badge-ico{background:color-mix(in srgb,var(--neon) 14%,transparent);color:var(--neon)}
+.streak{background:var(--neon);color:#fff;font-family:var(--mono);font-weight:600;box-shadow:var(--glow)}
+.swfill{background:linear-gradient(90deg,var(--hero-a),var(--neon))}
+.swipe{background:var(--surface-2)}
+.swl{font-family:var(--mono);font-weight:500}
+.week.sky i.ok{background:linear-gradient(180deg,var(--neon-2),var(--neon));box-shadow:0 0 14px -2px var(--neon)}
+.week.sky i.warn{background:linear-gradient(180deg,#ffd27a,#ff9f40)}
+.week span{font-family:var(--mono)}
+.chart .sys,.chart circle.m{stroke:var(--neon)}
+
+/* Navigation */
+#tabbar{background:color-mix(in srgb,#0b0b0d 88%,transparent);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4)}
+#tabbar button{color:rgba(255,255,255,.5);font-family:var(--mono);font-weight:500;letter-spacing:.06em}
+#tabbar button.active{color:#fff}#tabbar button.active .ico{color:var(--neon);filter:drop-shadow(0 0 6px var(--neon))}
+#tabInk{background:rgba(255,255,255,.08)}
+#tabbar .fab{background:linear-gradient(135deg,var(--hero-a),var(--neon));box-shadow:0 0 0 5px var(--bg),0 0 28px -4px var(--neon)}
+
+/* Messung */
+#sheet{background:var(--surface)}
+.steplabel b{font-family:var(--mono);font-weight:600;color:var(--neon)}
+.result b{font-family:var(--display);font-weight:750;letter-spacing:-.06em;background:none;color:var(--ink)}
+.result span{font-family:var(--mono)}
+.dial{background:var(--surface-2);border-color:var(--line)}
+.dial input{font-family:var(--display);font-weight:750;letter-spacing:-.05em}
+.ring{background:conic-gradient(var(--neon) calc(var(--p)*1%),var(--surface-2) 0);filter:drop-shadow(0 0 12px color-mix(in srgb,var(--neon) 40%,transparent))}
+.ring b{font-family:var(--display);font-weight:750}
+.progress i.on{background:var(--neon);box-shadow:0 0 8px var(--neon)}
+.welcome h1{font-family:var(--display);text-transform:none;font-weight:750;letter-spacing:-.055em;font-size:clamp(44px,13vw,64px);line-height:.95}
+.welcome h1 em{color:var(--neon)}
+.welcome .mark{background:linear-gradient(135deg,var(--hero-a),var(--neon));box-shadow:var(--glow)}
+.bigview{background:radial-gradient(90% 60% at 50% 30%,color-mix(in srgb,var(--neon) 45%,transparent),transparent 70%),#060607}
+.bv-num b{font-family:var(--display);font-weight:750}
+@media (prefers-reduced-motion:reduce){.rfg,.zbar i,.tile,.spark polyline,.tile.pulse .hb,.flame{animation:none}}
+.rings circle{stroke-width:12}
+.rfg{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--rc) 55%,transparent))}
+.ringcard .hero-value b{font-size:50px}
+.ringcard .hero-value b.dia{font-size:24px;margin-top:2px}
+.ringcenter{gap:4px}.ringcenter .mono{font-size:9.5px}
+.spark{bottom:12px;height:30px}
+.tile .trend{position:absolute;top:12px;right:12px;margin:0}
+.tile:first-child>b{font-size:28px}
+/* Leuchtfarben aus der Palette ableiten: gleiche Farbrichtung, mehr Sättigung */
+@supports (color:oklch(from red l c h)){
+  :root{--neon:oklch(from var(--hero-b) clamp(.55,l,.62) max(c,.2) h);--neon-2:oklch(from var(--hero-b) .74 max(calc(c*.8),.14) calc(h + 340));--neon-3:oklch(from var(--hero-b) .8 .17 calc(h + 50))}
+  :root[data-dark]{--neon:oklch(from var(--hero-b) .68 max(c,.22) h)!important;--neon-2:oklch(from var(--hero-b) .8 .15 calc(h + 335));--neon-3:oklch(from var(--hero-b) .84 .17 calc(h + 50))}
+}
+.rbg{stroke:color-mix(in srgb,var(--rc) 14%,transparent)}
+
+/* Quicksand (Damians Wahl) für Titel und Zahlen, immer im fettesten Schnitt */
+@font-face{font-family:"Quicksand";src:url("vendor/fonts/Quicksand.woff2") format("woff2");font-weight:300 700;font-display:swap}
+:root{--display:"Quicksand","Geist",system-ui,sans-serif}
+.sporthead h1,.pagehead h1,.welcome h1,.sheet h2,h1,h2,
+.ringcard .hero-value b,.tile>b,.rl b,.zhead b,.kpis b,.row .val,.week small,.cd,.cmp b,.fx b,.result b,.dial input,.ring b,.bv-num b,.singles span,.pillcard b,.rowbtn b,.tcard b,.minibar b{font-family:var(--display);font-weight:700}
+.sporthead h1{font-size:30px;letter-spacing:-.03em}
+.pagehead h1{font-size:44px;letter-spacing:-.04em}
+.ringcard .hero-value b{font-size:56px;letter-spacing:-.04em}
+.ringcard .hero-value b.dia{letter-spacing:-.02em}
+.tile>b{letter-spacing:-.03em}
+.result b{letter-spacing:-.045em}
+.welcome h1{letter-spacing:-.04em}

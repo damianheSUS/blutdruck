@@ -269,3 +269,40 @@ input,select,textarea{border-radius:16px}
 .swipe:not(.on) .swfill{opacity:min(1,calc(var(--p,0)*6))}
 .gauge{margin-top:44px}
 .poster .poster-num>span{top:.2em;right:-4px}
+
+/* =====================================================================
+   Stufe 3: noch mutiger. Puls, Kippen, Ziehen, riesige Rubriken, Auftritte beim Scrollen.
+   ===================================================================== */
+/* Herzschlag im Takt deines Pulses */
+.poster>.beat,.poster>.sheen,.poster>.pullhint{position:absolute!important;pointer-events:none}
+.beat{inset:-20%;z-index:0!important;background:radial-gradient(50% 40% at 30% 55%,rgba(255,255,255,.22),transparent 70%);animation:hb var(--beat) ease-out infinite}
+@keyframes hb{0%{opacity:.2;transform:scale(.96)}12%{opacity:.9;transform:scale(1.03)}26%{opacity:.35}38%{opacity:.7;transform:scale(1.01)}100%{opacity:.2;transform:scale(.96)}}
+/* Korn auf der Farbfläche */
+.poster::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.35;mix-blend-mode:overlay;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+/* Kippen mit Lichtreflex */
+.poster{--rx:0deg;--ry:0deg;--mx:50%;--my:30%;perspective:900px}
+.poster .poster-num,.poster h1{transform:rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);transition:transform .6s var(--spring);transform-style:preserve-3d}
+.poster.tilt .poster-num,.poster.tilt h1{transition:transform .12s linear}
+.poster .poster-num b.dia{transform:translateZ(40px)}
+.poster>.ghost{transform:translateX(calc(var(--ry)*-3))}
+.sheen{inset:0;z-index:1!important;opacity:0;transition:opacity .4s;background:radial-gradient(40% 30% at var(--mx) var(--my),rgba(255,255,255,.28),transparent 70%);mix-blend-mode:soft-light}
+.poster.tilt .sheen{opacity:1}
+/* Ziehen zum Messen */
+.pullhint{left:50%;top:calc(6px + env(safe-area-inset-top));z-index:3!important;display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:99px;background:rgba(255,255,255,.95);color:var(--hero-a);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;
+  transform:translate(-50%,calc(-120% + var(--pull,0)*140%)) scale(calc(.7 + var(--pull,0)*.3));opacity:calc(var(--pull,0)*1.4)}
+.pullhint i{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--hero-a) calc(var(--pull,0)*360deg),color-mix(in srgb,var(--hero-a) 18%,transparent) 0)}
+.poster.armed .pullhint span{font-size:0}.poster.armed .pullhint span::after{content:"Loslassen";font-size:11.5px}
+.poster.pulling .poster-num{transform:translateY(calc(var(--pull,0)*30px)) scale(calc(1 + var(--pull,0)*.06));transition:none}
+/* Rubriken mit riesigen Kontur-Ziffern */
+.kicker{position:relative;margin:40px 2px 14px;padding-top:6px;align-items:flex-end}
+.kicker b{font-size:84px;line-height:.7;font-weight:900;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.5px var(--brand);margin-right:2px}
+.kicker::after{align-self:flex-end;margin-bottom:5px}
+/* Auftritte beim Scrollen */
+@supports (animation-timeline:view()){
+  #content>.panel,#content>.kicker,#content>.ticker{animation:reveal linear both!important;animation-timeline:view()!important;animation-range:entry 0% entry 70%!important}
+  @keyframes reveal{from{opacity:0;transform:translateY(60px) scale(.94) rotate(-1deg)}}
+  .kicker b{animation:kick linear both;animation-timeline:view();animation-range:entry 10% cover 50%}
+  @keyframes kick{from{transform:translateX(-30px);-webkit-text-stroke-color:transparent}to{transform:none}}
+}
+@media (prefers-reduced-motion:reduce){.beat{animation:none;opacity:.4}.poster .poster-num,.poster h1{transform:none!important}}

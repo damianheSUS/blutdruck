@@ -152,17 +152,27 @@ function todayView(){
   const now=new Date(),first=prefs.name?esc(prefs.name.split(' ')[0]):'',st=prefs.meds.length?Math.max(...prefs.meds.map(x=>intakeStreak(x.id))):0;
   const tick=[last7.length?`Ø ${daily?'7 Tage':'zuletzt'} <b>${avgVal(last7)}</b>`:'',tr?`Trend <b>${tr.dir==='down'?'↘ '+Math.abs(tr.sys)+' mmHg':tr.dir==='up'?'↗ '+tr.sys+' mmHg':'stabil'}</b>`:'',last7.length?`Im Ziel <b>${inT}/${last7.length}</b>`:'',st>=2?`<b>${st}</b> Tage ${esc(prefs.meds.length===1?prefs.meds[0].name:'Tabletten')} am Stück`:'',W&&W.phase!=='past'?`Arzttermin <b>${fmtDM(W.a)}</b>`:'',readings.length?`<b>${readings.length}</b> Messungen`:'',`Ziel unter <b>${prefs.targetSys}/${prefs.targetDia}</b>`].filter(Boolean);
   const tk=tick.map(t=>`<span>${t}</span><i>✦</i>`).join('');
-  const ref=m||(rest&&prev)||null,jr=ref&&judge(ref),ghost=ref?jr.text.toUpperCase():'ZEIT ZU MESSEN',gw=`${ghost} ✦ `.repeat(4);
-  return `<section class="hero poster ${jr?jr.key:'none'}" aria-label="Heute">
-   <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
-   <div class="ghost" aria-hidden="true"><span>${gw}${gw}</span></div>
-   <div class="mh-row"><span class="issue">Nº ${dayOfYear(now)} <i></i> ${now.toLocaleDateString('de-DE',{weekday:'long'})} <i></i> ${fmtDate(now)}</span><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></div>
-   <h1 class="display"><span class="ln"><span>${greetWord()}${first?'':'.'}</span></span>${first?`<span class="ln"><span>${first}.</span></span>`:''}</h1>
-   <div class="hero-label">${m?'Heute morgen · '+timeOf(m.ts):rest&&prev?'Letzte Messung · '+fmtShort(prev.ts):'Heute morgen'}</div>${hero}
-   ${ref?gauge(ref):''}
-   <div class="hero-stats"><div><span>${daily?'Ø 7 Tage':'Ø letzte '+(last7.length||7)+' Werte'}</span><b>${avgVal(last7)}</b>${trendChip(tr)}</div><div><span>Im Ziel</span><b>${last7.length?inT+' von '+last7.length+(daily?' Tagen':' Werten'):'–'}</b></div></div></section>
-  ${tick.length>1?`<div class="ticker" aria-hidden="true"><div class="tk">${tk}${tk}</div></div>`:''}
-  ${ref?`<div class="minibar" id="minibar" aria-hidden="true"><b>${val(ref)}</b><span>${jr.text}</span></div>`:''}
+  const ref=m||(rest&&prev)||null,jr=ref&&judge(ref);
+  const medsT=prefs.meds.filter(x=>isTaken(k,x.id)).length,wkN=morningsBetween(addDays(today(),-6),today()).length,wkGoal=every()?Math.ceil(7/every()):wkN||1;
+  const rings=[['Messung',m?1:0,m?'1/1':'0/1'],['Tablette',prefs.meds.length?medsT/prefs.meds.length:0,prefs.meds.length?medsT+'/'+prefs.meds.length:'–'],['Woche',Math.min(1,wkN/wkGoal),wkN+'/'+wkGoal]];
+  const ringSvg=`<svg class="rings" viewBox="0 0 200 200" aria-hidden="true">${rings.map((r,i)=>{const R=90-i*17;return `<circle class="rbg r${i}" cx="100" cy="100" r="${R}"/>${r[1]>0?`<circle class="rfg r${i}" cx="100" cy="100" r="${R}" pathLength="100" style="--p:${(r[1]*100).toFixed(1)};--d:${i*160}ms"/>`:''}`}).join('')}</svg>`;
+  const ms7=last7.slice(-7),spark=ms7.length>1?(()=>{const lo=Math.min(...ms7.map(r=>r.sys))-4,hi=Math.max(...ms7.map(r=>r.sys))+4;return ms7.map((r,i)=>(i/(ms7.length-1)*100).toFixed(1)+','+(34-(r.sys-lo)/(hi-lo)*30).toFixed(1)).join(' ')})():'';
+  const pulse=ref?.pulse,st2=prefs.meds.length?Math.max(...prefs.meds.map(x=>intakeStreak(x.id))):0;
+  return `<header class="sporthead"><div><span class="mono">${now.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').toUpperCase()} ${fmtDM(now)} <i></i> TAG ${dayOfYear(now)}</span><h1>${greetWord()}${first?', '+first:''}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
+  <section class="hero ringcard ${jr?jr.key:'none'}" aria-label="Heute">
+   <div class="ringwrap">${ringSvg}
+    <div class="ringcenter">${ref?`<div class="hero-value" data-big="${ref.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(ref)} mmHg"><b data-roll>${ref.sys}</b><b class="dia" data-roll>${ref.dia}</b></div><span class="mono">${m?'HEUTE '+timeOf(m.ts):'ZULETZT '+fmtDM(ref.ts)}</span>`:`<div class="ringempty"><b>–</b><span class="mono">NOCH KEIN WERT</span></div>`}</div>
+   </div>
+   <div class="ringlegend">${rings.map((r,i)=>`<div class="rl r${i}"><i></i><span class="mono">${r[0]}</span><b>${r[2]}</b></div>`).join('')}</div>
+   ${ref?zones(ref):''}
+   ${!m?`<button class="btn go big" data-measure="morgen">${icon('pulse')}${rest&&prev?'Trotzdem jetzt messen':'Morgenmessung starten'}</button>`:''}
+  </section>
+  <div class="bento">
+   <div class="tile"><span class="mono">Ø ${daily?'7 TAGE':'ZULETZT'}</span><b>${avgVal(last7)}</b>${spark?`<svg class="spark" viewBox="0 0 100 36" preserveAspectRatio="none"><polyline points="${spark}" pathLength="1"/></svg>`:''}${trendChip(tr)}</div>
+   <div class="tile"><span class="mono">IM ZIEL</span><b>${last7.length?Math.round(inT/last7.length*100):'–'}<small>%</small></b><div class="dots">${last7.map(r=>`<i class="${inTarget(r)?'ok':'warn'}"></i>`).join('')}</div></div>
+   <div class="tile pulse" style="--beat:${(60/(pulse||64)).toFixed(2)}s"><span class="mono">PULS</span><b>${pulse||'–'}<small>bpm</small></b>${icon('heart','ico hb')}</div>
+   <div class="tile"><span class="mono">SERIE</span><b>${st2}<small>${st2===1?'Tag':'Tage'}</small></b><span class="flame" aria-hidden="true">${st2>=3?'🔥':'💊'}</span></div>
+  </div>
   ${mwCard(W)}
   <div class="kicker"><b>01</b>${prefs.meds.length>1?'Medikamente':'Tablette'}</div>
   ${prefs.meds.length?prefs.meds.map(md=>pillCard(md,k)).join(''):`<button class="panel rowbtn" data-go="settings"><div class="tag">${icon('pill')}</div><div class="main"><b>Medikament eintragen</b><small>Dann kannst du die Einnahme jeden Tag abhaken</small></div>${icon('chev','ico chev')}</button>`}
@@ -181,6 +191,10 @@ function mwCard(W){
    <div class="mwbar"><i style="--w:${(n/14*100).toFixed(0)}%"></i></div><div class="mwgrid">${cells}</div>
    <p class="muted small" style="margin:10px 0 0">Arzttermin ${fmtLong(W.a)}. Morgens vor der Tablette und abends vor dem Schlafen messen.</p></section>`;
 }
+// Einordnung nach den Kategorien der ESH bzw. Deutschen Hochdruckliga (Praxiswerte, systolisch und diastolisch)
+const ZONES=[['Optimal',120,80],['Normal',130,85],['Hoch-normal',140,90],['Grad 1',160,100],['Grad 2+',999,999]];
+function zones(r){const zi=ZONES.findIndex(z=>r.sys<z[1]&&r.dia<z[2]),z=zi<0?4:zi;
+  return `<div class="zones" style="--z:${z}"><div class="zhead"><span class="mono">ZONE ${z+1}</span><b>${ZONES[z][0]}</b></div><div class="zbar">${ZONES.map((x,i)=>`<i class="z${i}${i===z?' on':''}" style="--i:${i}"></i>`).join('')}</div><div class="zscale mono"><span>&lt;120</span><span>130</span><span>140</span><span>160</span><span>160+</span></div></div>`}
 function bigNum(r){return `<div class="hero-value poster-num" data-big="${r.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(r)} mmHg"><b data-roll>${r.sys}</b><b class="dia" data-roll>/${r.dia}</b><span>mmHg</span></div>`}
 // Skala 90–180 systolisch mit Zielbereich und springendem Zeiger
 function gauge(r){const P=v=>Math.max(0,Math.min(100,(v-90)/90*100)).toFixed(1);
@@ -201,6 +215,16 @@ function bindToday(){
     b.onpointermove=e=>{if(!drag)return;const dx=Math.max(0,Math.min(drag.max,e.clientX-drag.x));if(dx>4)moved=true;b.style.transform=`translateX(${dx}px)`;sw.style.setProperty('--p',(dx/drag.max).toFixed(3));if(dx/drag.max>.5&&!drag.half){drag.half=1;Motion.tick()}};
     b.onpointerup=b.onpointercancel=e=>{if(!drag)return;const p=+(sw.style.getPropertyValue('--p')||0);sw.classList.remove('dragging');drag=null;if(p>.82){togglePill(b)}else{b.style.transform='';sw.style.removeProperty('--p')}};
     b.onclick=e=>{if(moved){moved=false;return}togglePill(b)}});
+  // Plakat kippt mit dem Finger, Licht folgt
+  const po2=$('.poster');if(po2&&!Motion.calm()){
+    po2.onpointermove=e=>{const r=po2.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;po2.style.setProperty('--rx',((.5-y)*10).toFixed(2)+'deg');po2.style.setProperty('--ry',((x-.5)*14).toFixed(2)+'deg');po2.style.setProperty('--mx',(x*100).toFixed(1)+'%');po2.style.setProperty('--my',(y*100).toFixed(1)+'%');po2.classList.add('tilt')};
+    po2.onpointerleave=po2.onpointercancel=()=>{po2.classList.remove('tilt');['--rx','--ry'].forEach(v=>po2.style.removeProperty(v))};
+    // Nach unten ziehen startet die Messung
+    let y0=null,dy=0;const T=120;
+    po2.ontouchstart=e=>{y0=scrollY<=0?e.touches[0].clientY:null;dy=0};
+    po2.ontouchmove=e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);const p=Math.min(1,dy/T);po2.style.setProperty('--pull',p.toFixed(3));po2.classList.toggle('pulling',dy>8);if(p>=1&&!po2.classList.contains('armed')){po2.classList.add('armed');Motion.tap(true)}else if(p<1)po2.classList.remove('armed')};
+    po2.ontouchend=po2.ontouchcancel=()=>{const go=y0!=null&&dy>=T;y0=null;po2.classList.remove('pulling','armed');po2.style.removeProperty('--pull');if(go){const fab=$('#tabbar .fab');Motion.wipe(fab||po2,()=>Measure.start(slotFor(new Date())))}};
+  }
   // Mini-Leiste, sobald die große Zahl aus dem Bild scrollt
   const mb=$('#minibar'),po=$('.poster');if(mb&&po&&'IntersectionObserver' in window){bindToday.io?.disconnect();bindToday.io=new IntersectionObserver(([en])=>mb.classList.toggle('show',!en.isIntersecting&&view==='heute'),{rootMargin:'-140px 0px 0px 0px'});bindToday.io.observe(po.querySelector('.hero-stats')||po)}
 }
