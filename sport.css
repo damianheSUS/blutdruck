@@ -140,15 +140,31 @@ body::before{display:none}
 }
 .rbg{stroke:color-mix(in srgb,var(--rc) 14%,transparent)}
 
-/* Quicksand (Damians Wahl) für Titel und Zahlen, immer im fettesten Schnitt */
-@font-face{font-family:"Quicksand";src:url("vendor/fonts/Quicksand.woff2") format("woff2");font-weight:300 700;font-display:swap}
-:root{--display:"Quicksand","Geist",system-ui,sans-serif}
-.sporthead h1,.pagehead h1,.welcome h1,.sheet h2,h1,h2,
-.ringcard .hero-value b,.tile>b,.rl b,.zhead b,.kpis b,.row .val,.week small,.cd,.cmp b,.fx b,.result b,.dial input,.ring b,.bv-num b,.singles span,.pillcard b,.rowbtn b,.tcard b,.minibar b{font-family:var(--display);font-weight:700}
-.sporthead h1{font-size:30px;letter-spacing:-.03em}
-.pagehead h1{font-size:44px;letter-spacing:-.04em}
-.ringcard .hero-value b{font-size:56px;letter-spacing:-.04em}
-.ringcard .hero-value b.dia{letter-spacing:-.02em}
-.tile>b{letter-spacing:-.03em}
-.result b{letter-spacing:-.045em}
-.welcome h1{letter-spacing:-.04em}
+/* Antonio (Damians Wahl) für Titel und Zahlen: schmal, hoch, sportlich */
+@font-face{font-family:"Antonio";src:url("vendor/fonts/Antonio.woff2") format("woff2");font-weight:100 700;font-display:swap}
+:root{--display:"Antonio","Geist",system-ui,sans-serif}
+.sporthead h1,.pagehead h1,.welcome h1,.sheet h2,
+.ringcard .hero-value b,.tile>b,.rl b,.zhead b,.kpis b,.row .val,.week small,.cd,.cmp b,.fx b,.result b,.dial input,.ring b,.bv-num b,.singles span,.tcard b,.minibar b{font-family:var(--display);font-weight:700;letter-spacing:0}
+.sporthead h1{font-size:40px;text-transform:uppercase;line-height:.95}
+.pagehead h1{font-size:60px;text-transform:uppercase;line-height:.9}
+.sheet h2{font-size:30px;text-transform:uppercase}
+.welcome h1{text-transform:uppercase;font-size:clamp(60px,18vw,88px);line-height:.9}
+.ringcard .hero-value b{font-size:78px;line-height:.92}
+.ringcard .hero-value b.dia{font-size:34px}
+.tile>b{font-size:42px}.tile>b small{font-family:var(--mono);font-size:11px;text-transform:uppercase}
+.rl b{font-size:22px}.zhead b{font-size:20px;text-transform:uppercase}
+.kpis b{font-size:40px}.kpis.plain b{font-size:48px}
+.row .val{font-size:26px}
+.result b{font-size:clamp(90px,28vw,120px)}
+.dial input{font-size:50px}
+.ring b{font-size:66px}
+.week.sky small{font-size:17px}
+.cd{font-size:16px}
+/* Zählwerk: Antonio ist höher als 1em, Streifen entsprechend höher, damit nichts abgeschnitten wird */
+:is(.hero-value,.kpis,.result) b[data-roll] .odo{height:1.15em;line-height:1.15;padding:0 .01em}
+:is(.hero-value,.kpis,.result) b[data-roll] .odo i{height:1.15em;line-height:1.15}
+:is(.hero-value,.kpis,.result) b[data-roll].rolled .odo>span{transform:translateY(calc(var(--d)*-1.15em))}
+:is(.hero-value,.kpis,.result) b[data-roll] .odo-s{line-height:1.15}
+.ringcard .hero-value b{font-size:68px}.ringcard .hero-value b.dia{font-size:30px;margin-top:0}
+.ringcenter{gap:8px}.ringcenter .mono{margin-top:2px}
+.kpis.plain b{font-size:40px}
