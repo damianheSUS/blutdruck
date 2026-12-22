@@ -235,7 +235,6 @@ body{font-feature-settings:"cv11"}
 .rfg{filter:drop-shadow(0 0 10px var(--rc))}
 .ringcard .hero-value b{font-size:74px;font-weight:900;letter-spacing:-.065em;line-height:.9}
 .ringcard .hero-value b.dia{font-size:30px;font-weight:700}
-[data-dark] .ringcard .hero-value b:not(.dia){text-shadow:0 0 34px color-mix(in oklab,var(--neon) 70%,transparent)}
 .rl b{font-size:24px;font-weight:850}
 /* Kacheln: fettere Zahlen, eine Neon-Kachel */
 .tile>b{font-size:44px;font-weight:900;letter-spacing:-.06em}
@@ -248,7 +247,6 @@ body{font-feature-settings:"cv11"}
 .week.sky small{font-weight:850}
 /* Messen und Ergebnis */
 .result b{font-size:clamp(92px,28vw,118px);font-weight:900;letter-spacing:-.07em}
-[data-dark] .result b{text-shadow:0 0 50px color-mix(in oklab,var(--neon) 60%,transparent)}
 .ring b{font-size:68px;font-weight:900;letter-spacing:-.06em}
 .dial input{font-size:48px;font-weight:900;letter-spacing:-.05em}
 .sheet h2{font-size:30px;font-weight:850;letter-spacing:-.04em}
@@ -264,3 +262,45 @@ body{font-feature-settings:"cv11"}
 .kpis b{font-size:36px}.kpis.plain b{font-size:40px}
 .segmented.five span{font-size:10px;letter-spacing:.01em;padding:9px 3px}
 .kpis b{font-size:32px;white-space:nowrap}.kpis.plain b{font-size:40px}
+
+/* ================= Runde 3: sauber und noch mehr =================
+   Kein Text-Schatten auf Zählwerk-Ziffern (Safari malt sonst Kästen),
+   Schein kommt aus eigenen Ebenen hinter der Zahl. */
+:is(.hero-value,.kpis,.result) b[data-roll]{text-shadow:none!important}
+:is(.hero-value,.kpis,.result) b[data-roll] .odo{padding:0 .09em;margin:0 -.115em;letter-spacing:0;-webkit-transform:translateZ(0)}
+:is(.hero-value,.kpis,.result) b[data-roll] .odo i{letter-spacing:0}
+:is(.hero-value,.kpis,.result) b[data-roll] .odo-s{margin:0 .04em}
+/* Name: groß, aber Buchstaben berühren sich nicht */
+.sporthead h1{font-size:58px;letter-spacing:-.03em;line-height:.92}
+.pagehead h1{letter-spacing:-.04em}
+/* Ringe frei auf der Bühne statt in einer Kiste */
+.hero.ringcard{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 0 4px;overflow:visible;isolation:isolate}
+.ringwrap{width:min(100%,340px);margin:4px auto 20px;position:relative}
+.ringwrap::before{content:"";position:absolute;inset:-6%;border-radius:50%;z-index:-1;
+  background:conic-gradient(from 0deg,var(--neon),transparent 30%,var(--neon-2) 50%,transparent 70%,var(--neon-3) 85%,var(--neon));
+  filter:blur(46px);opacity:.38;animation:aurora 18s linear infinite}
+:root:not([data-dark]) .ringwrap::before{opacity:.22}
+@keyframes aurora{to{transform:rotate(1turn)}}
+.rings circle{stroke-width:9}
+.rbg{stroke:color-mix(in srgb,var(--rc) 14%,transparent)}
+.rfg{filter:drop-shadow(0 0 6px var(--rc))}
+.ringcenter{gap:4px}
+.ringcenter::before{content:"";position:absolute;left:50%;top:50%;width:62%;height:62%;transform:translate(-50%,-50%);border-radius:50%;z-index:-1;
+  background:radial-gradient(closest-side,color-mix(in oklab,var(--neon) 40%,transparent),transparent);opacity:.7}
+.ringcard .hero-value b{font-size:76px;letter-spacing:-.04em}
+.ringcard .hero-value b.dia{font-size:28px;letter-spacing:-.02em;margin-top:6px}
+.ringlegend{margin:0 0 12px}
+.rl{background:var(--surface);border:1px solid var(--line);padding:12px 4px}
+.zones{padding:16px 16px 14px;background:var(--surface);border:1px solid var(--line);border-radius:22px;margin-bottom:4px}
+/* Kicker: riesige Kontur-Ziffern */
+.kicker{align-items:flex-end;margin:36px 4px 14px}
+.kicker b{font-size:46px;font-weight:900;letter-spacing:-.04em;line-height:.8;color:transparent;-webkit-text-stroke:1.4px var(--neon)}
+/* Kacheln: Neonkante oben, drücken federt */
+.tile::before{content:"";position:absolute;left:16px;right:16px;top:0;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--neon),transparent)}
+.tile.hot::before{display:none}
+.tile:active{transform:scale(.97);transition:transform .15s}
+/* Ergebnis: Schein hinter der Zahl */
+.result{position:relative;isolation:isolate}
+.result::before{content:"";position:absolute;left:-10%;right:10%;top:-10%;height:120%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--neon) 35%,transparent),transparent);pointer-events:none}
+.result b{letter-spacing:-.045em}
+@media (prefers-reduced-motion:reduce){.ringwrap::before{animation:none}}
