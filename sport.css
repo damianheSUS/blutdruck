@@ -304,3 +304,74 @@ body{font-feature-settings:"cv11"}
 .result::before{content:"";position:absolute;left:-10%;right:10%;top:-10%;height:120%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--neon) 35%,transparent),transparent);pointer-events:none}
 .result b{letter-spacing:-.045em}
 @media (prefers-reduced-motion:reduce){.ringwrap::before{animation:none}}
+
+/* ================= Runde 4: Out of this world =================
+   Der Kosmos (cosmos.js, WebGL) liegt als feste Leinwand hinter allem. */
+#cosmos{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
+:root.cosmos[data-dark] body{background:#030304!important}
+:root.cosmos body{background-attachment:scroll}
+:root.cosmos .ringwrap::before,:root.cosmos .ringcenter::before{display:none}
+/* Ringe werden feine Umlaufbahnen um den Kern */
+.ringwrap{width:min(100%,350px);margin:0 auto 18px}
+.rings circle{stroke-width:3.2}
+.rbg{stroke:color-mix(in srgb,var(--rc) 18%,transparent)}
+.rfg{filter:drop-shadow(0 0 4px var(--rc))}
+.ringcard .hero-value b{font-size:72px;letter-spacing:-.04em;color:#fff}
+.ringcard .hero-value b.dia{color:rgba(255,255,255,.6)}
+.ringcenter .mono{color:rgba(255,255,255,.55)}
+:root:not(.cosmos) .ringcard .hero-value b{color:var(--ink)}
+:root:not(.cosmos) .ringcard .hero-value b.dia,:root:not(.cosmos) .ringcenter .mono{color:var(--muted)}
+/* Panels: Glas über dem All */
+:root.cosmos[data-dark] :is(.panel,.tile:not(.hot),.rl,.zones){background:color-mix(in srgb,#111114 82%,transparent)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+
+/* ---------- Menüleiste: Kommandobrücke ---------- */
+@property --spin{syntax:"<angle>";inherits:false;initial-value:0deg}
+#tabbar{--ax:50%;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));height:74px;padding:0 6px;align-items:center;border-radius:28px;
+  border:1.5px solid transparent;
+  background:linear-gradient(#08080a,#08080a) padding-box,
+    conic-gradient(from var(--spin),color-mix(in oklab,var(--neon) 15%,transparent),var(--neon),color-mix(in oklab,var(--neon) 15%,transparent) 30%,transparent 50%,color-mix(in oklab,var(--neon) 15%,transparent) 70%,var(--neon-2),color-mix(in oklab,var(--neon) 15%,transparent)) border-box;
+  box-shadow:0 24px 50px -12px #000,0 0 40px -14px var(--neon);animation:tbspin 7s linear infinite;overflow:visible}
+@keyframes tbspin{to{--spin:360deg}}
+/* Lichtstrahl über dem aktiven Reiter, gleitet beim Wechsel */
+#tabbar::before{content:"";position:absolute;top:-1.5px;left:var(--ax);width:44px;height:3px;margin-left:-22px;border-radius:3px;background:#fff;box-shadow:0 0 10px 2px var(--neon),0 0 26px 6px var(--neon);opacity:0;transition:left .55s cubic-bezier(.3,1.4,.4,1),opacity .3s;z-index:2}
+#tabbar::after{content:"";position:absolute;top:0;left:var(--ax);width:84px;height:64px;margin-left:-42px;background:radial-gradient(60% 100% at 50% 0,color-mix(in oklab,var(--neon) 45%,transparent),transparent 75%);opacity:0;transition:left .55s cubic-bezier(.3,1.4,.4,1),opacity .3s;pointer-events:none;border-radius:0 0 30px 30px}
+#tabbar.lit::before,#tabbar.lit::after{opacity:1}
+#tabbar button{position:relative;z-index:1;background:none!important;box-shadow:none!important;color:rgba(255,255,255,.42);font-size:9.5px;font-weight:700;letter-spacing:.08em;gap:5px;padding:10px 0 8px;transition:color .3s,transform .3s}
+#tabbar button .ico{width:23px;height:23px;transition:transform .45s cubic-bezier(.3,1.6,.4,1),filter .3s}
+#tabbar button.active{color:#fff}
+#tabbar button.active .ico{color:#fff;transform:translateY(-2px) scale(1.12);filter:drop-shadow(0 0 6px var(--neon)) drop-shadow(0 0 14px var(--neon))}
+#tabbar button:active .ico{transform:scale(.85)}
+/* Plus: ein glühender Orb mit kreisendem Ring */
+#tabbar .fab-wrap{position:relative;display:grid;place-items:center}
+#tabbar .fab-wrap::before{content:"";position:absolute;width:78px;height:78px;top:50%;left:50%;margin:-39px 0 0 -39px;transform:translateY(-14px);border-radius:50%;
+  background:conic-gradient(from var(--spin),transparent,var(--neon) 25%,transparent 45%,var(--neon-2) 75%,transparent);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(closest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
+  animation:tbspin 3s linear infinite;filter:drop-shadow(0 0 6px var(--neon))}
+#tabbar .fab{width:64px;height:64px;margin-top:-28px;border-radius:50%;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#fff 0,color-mix(in oklab,var(--neon) 45%,#fff) 14%,var(--neon) 45%,color-mix(in oklab,var(--neon) 60%,#000) 100%)!important;
+  box-shadow:0 0 0 6px #08080a,0 0 30px 2px color-mix(in oklab,var(--neon) 70%,transparent),inset 0 -6px 14px rgba(0,0,0,.35)!important;animation:orb 2.4s ease-in-out infinite}
+#tabbar .fab .ico{width:28px;height:28px;stroke-width:2.6;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+@keyframes orb{50%{box-shadow:0 0 0 6px #08080a,0 0 46px 8px color-mix(in oklab,var(--neon) 80%,transparent),inset 0 -6px 14px rgba(0,0,0,.35)}}
+#tabbar .fab:active{transform:scale(.9)}
+:root:not([data-dark]) #tabbar{background:linear-gradient(#fff,#fff) padding-box,conic-gradient(from var(--spin),color-mix(in oklab,var(--neon) 15%,transparent),var(--neon),color-mix(in oklab,var(--neon) 15%,transparent) 30%,transparent 50%,color-mix(in oklab,var(--neon) 15%,transparent) 70%,var(--neon-2),color-mix(in oklab,var(--neon) 15%,transparent)) border-box;box-shadow:0 20px 40px -14px rgba(0,0,0,.3),0 0 30px -14px var(--neon)}
+:root:not([data-dark]) #tabbar button{color:rgba(0,0,0,.42)}
+:root:not([data-dark]) #tabbar button.active{color:#000}
+:root:not([data-dark]) #tabbar button.active .ico{color:var(--neon)}
+:root:not([data-dark]) #tabbar .fab{box-shadow:0 0 0 6px #fff,0 0 30px 2px color-mix(in oklab,var(--neon) 60%,transparent)!important}
+@media (prefers-reduced-motion:reduce){#tabbar,#tabbar .fab-wrap::before,#tabbar .fab{animation:none}}
+#content{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+
+/* Leerzustand: ruhiger Strich, Einheit mit Abstand */
+.tile>b{gap:6px}
+.tile>b.nil{font-weight:300;color:var(--muted);font-size:40px;letter-spacing:0}
+.tile>b.nil small{display:none}
+.tile.hot>b.nil{color:rgba(255,255,255,.7)}
+/* Serie-Schild sitzt jetzt in der Karte unter dem Namen */
+.pillcard .main .streak{position:static;display:inline-flex;align-self:flex-start;margin-top:8px;transform:none;box-shadow:0 0 16px -4px var(--neon);animation:none}
+.pillcard .main{display:flex;flex-direction:column;align-items:flex-start}
+/* Kontur-Ziffern berühren sich nicht, alle Abschnitte gleich weit */
+.kicker b{letter-spacing:.03em;-webkit-text-stroke:1.2px var(--neon)}
+#content>.kicker,.bento+.kicker,.panel+.kicker{margin:40px 4px 14px}
+/* Abgehakt: kein Glanz-Schleier über der Karte */
+.pillcard.done::after{display:none}
+:root.cosmos[data-dark] .pillcard.done{background:linear-gradient(135deg,color-mix(in oklab,var(--neon) 16%,#111114),color-mix(in srgb,#111114 82%,transparent) 70%)!important}

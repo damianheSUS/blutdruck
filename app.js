@@ -109,8 +109,12 @@ function render(){
   $('#tabbar').hidden=false;
   const fresh=render.last!==view;render.last=view;
   c.innerHTML=view==='verlauf'?historyView():view==='bericht'?reportView():view==='settings'?settingsView():todayView();
+  $$('.tile>b,.rl b').forEach(b=>{if((b.firstChild?.textContent||'').trim()==='–')b.classList.add('nil')});
   ({heute:bindToday,verlauf:bindHistory,bericht:bindReport,settings:bindSettings}[view]||bindToday)();
   $$('#tabbar [data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go===view));
+  if(fresh)window.Cosmos?.warp();
+  {const e=$('.ringcard')?.style.getPropertyValue('--energy');if(e!=='')window.Cosmos?.energy?.(+e/4)}
+  requestAnimationFrame(()=>{const tb=$('#tabbar'),a=$('#tabbar .active');if(tb&&a){tb.style.setProperty('--ax',a.offsetLeft+a.offsetWidth/2+'px');tb.classList.add('lit')}});
   Motion.counters(view);Motion.roll(c);Motion.ink();
   if(fresh)Motion.stagger(c);
   const fab=$('#tabbar .fab');if(fab)fab.classList.toggle('nudge',view==='heute'&&!byDay().get(dayKey(new Date()))?.morgen&&!!nextDue()&&nextDue()<=today());
@@ -155,11 +159,11 @@ function todayView(){
   const ref=m||(rest&&prev)||null,jr=ref&&judge(ref);
   const medsT=prefs.meds.filter(x=>isTaken(k,x.id)).length,wkN=morningsBetween(addDays(today(),-6),today()).length,wkGoal=every()?Math.ceil(7/every()):wkN||1;
   const rings=[['Messung',m?1:0,m?'1/1':'0/1'],['Tablette',prefs.meds.length?medsT/prefs.meds.length:0,prefs.meds.length?medsT+'/'+prefs.meds.length:'–'],['Woche',Math.min(1,wkN/wkGoal),wkN+'/'+wkGoal]];
-  const ringSvg=`<svg class="rings" viewBox="0 0 200 200" aria-hidden="true">${rings.map((r,i)=>{const R=92-i*13;return `<circle class="rbg r${i}" cx="100" cy="100" r="${R}"/>${r[1]>0?`<circle class="rfg r${i}" cx="100" cy="100" r="${R}" pathLength="100" style="--p:${(r[1]*100).toFixed(1)};--d:${i*160}ms"/>`:''}`}).join('')}</svg>`;
+  const ringSvg=`<svg class="rings" viewBox="0 0 200 200" aria-hidden="true">${rings.map((r,i)=>{const R=97-i*7;return `<circle class="rbg r${i}" cx="100" cy="100" r="${R}"/>${r[1]>0?`<circle class="rfg r${i}" cx="100" cy="100" r="${R}" pathLength="100" style="--p:${(r[1]*100).toFixed(1)};--d:${i*160}ms"/>`:''}`}).join('')}</svg>`;
   const ms7=last7.slice(-7),spark=ms7.length>1?(()=>{const lo=Math.min(...ms7.map(r=>r.sys))-4,hi=Math.max(...ms7.map(r=>r.sys))+4;return ms7.map((r,i)=>(i/(ms7.length-1)*100).toFixed(1)+','+(34-(r.sys-lo)/(hi-lo)*30).toFixed(1)).join(' ')})():'';
   const pulse=ref?.pulse,st2=prefs.meds.length?Math.max(...prefs.meds.map(x=>intakeStreak(x.id))):0;
   return `<header class="sporthead"><div><span class="mono">${now.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').toUpperCase()} ${fmtDM(now)} <i></i> TAG ${dayOfYear(now)}</span><h1>${first?`<small>${greetWord()},</small>${esc(first)}`:greetWord()}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
-  <section class="hero ringcard ${jr?jr.key:'none'}" aria-label="Heute">
+  <section class="hero ringcard ${jr?jr.key:'none'}" aria-label="Heute" style="--energy:${ref?zoneIx(ref):1}">
    <div class="ringwrap">${ringSvg}
     <div class="ringcenter">${ref?`<div class="hero-value" data-big="${ref.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(ref)} mmHg"><b data-roll>${ref.sys}</b><b class="dia" data-roll>${ref.dia}</b></div><span class="mono">${m?'HEUTE '+timeOf(m.ts):'ZULETZT '+fmtDM(ref.ts)}</span>`:`<div class="ringempty"><b>–</b><span class="mono">NOCH KEIN WERT</span></div>`}</div>
    </div>
@@ -192,6 +196,7 @@ function mwCard(W){
    <p class="muted small" style="margin:10px 0 0">Arzttermin ${fmtLong(W.a)}. Morgens vor der Tablette und abends vor dem Schlafen messen.</p></section>`;
 }
 // Einordnung nach den Kategorien der ESH bzw. Deutschen Hochdruckliga (Praxiswerte, systolisch und diastolisch)
+const zoneIx=r=>{const i=ZONES.findIndex(z=>r.sys<z[1]&&r.dia<z[2]);return i<0?4:i};
 const ZONES=[['Optimal',120,80],['Normal',130,85],['Hoch-normal',140,90],['Grad 1',160,100],['Grad 2+',999,999]];
 function zones(r){const zi=ZONES.findIndex(z=>r.sys<z[1]&&r.dia<z[2]),z=zi<0?4:zi;
   return `<div class="zones" style="--z:${z}"><div class="zhead"><span class="mono">ZONE ${z+1}</span><b>${ZONES[z][0]}</b></div><div class="zbar">${ZONES.map((x,i)=>`<i class="z${i}${i===z?' on':''}" style="--i:${i}"></i>`).join('')}</div><div class="zscale mono"><span>&lt;120</span><span>130</span><span>140</span><span>160</span><span>160+</span></div></div>`}
@@ -201,15 +206,14 @@ function gauge(r){const P=v=>Math.max(0,Math.min(100,(v-90)/90*100)).toFixed(1);
   return `<div class="gauge" style="--x:${P(r.sys)}%;--t:${P(prefs.targetSys)}%" aria-hidden="true"><div class="gtrack"><i class="gzone"></i><s class="gtarget"></s><b class="gmark"><em>${r.sys}</em></b></div><div class="gscale"><span>90</span><span>Ziel ${prefs.targetSys}</span><span>180</span></div></div>`}
 const pillSub=(md,k)=>isTaken(k,md.id)?'Heute eingenommen · '+timeOf(taken.get(k)[md.id]):'Täglich '+esc(md.time)+(md.time==='morgens'?' nach dem Messen':'');
 function pillCard(md,k){const on=isTaken(k,md.id),streak=intakeStreak(md.id)>=2?intakeStreak(md.id):0;
-  return `<section class="panel pillcard${on?' done':''}"><div class="badge-ico">${icon('pill')}</div><div class="main"><b>${esc(medName(md))}</b><small>${pillSub(md,k)}</small></div>
-   ${streak?`<span class="streak">${streak} Tage am Stück</span>`:''}
+  return `<section class="panel pillcard${on?' done':''}"><div class="badge-ico">${icon('pill')}</div><div class="main"><b>${esc(medName(md))}</b><small>${pillSub(md,k)}</small>${streak?`<span class="streak">${streak} Tage am Stück</span>`:''}</div>
    <div class="swipe${on?' on':''}"><span class="swl">${on?'Eingenommen':'Zum Abhaken wischen'}</span><i class="swfill"></i><button class="check" data-pill="${md.id}" aria-pressed="${on}" aria-label="${esc(medName(md))} heute eingenommen">${icon(on?'check':'chev')}</button></div></section>`}
 function bindToday(){
   $$('[data-big]').forEach(b=>{const open=()=>bigView(readings.find(r=>r.id===b.dataset.big));b.onclick=open;b.onkeydown=e=>{if(e.key==='Enter')open()}});
   $$('[data-mw]').forEach(b=>b.onclick=()=>{report.preset='mw';go('bericht')});
   const togglePill=async b=>{const k=dayKey(new Date()),md=prefs.meds.find(x=>x.id===b.dataset.pill),on=!isTaken(k,md.id);await setTaken(k,md.id,on);Motion.tap(on);
     const card=b.closest('.pillcard'),sw=b.closest('.swipe');b.setAttribute('aria-pressed',on);b.innerHTML=icon(on?'check':'chev');b.style.transform='';sw.style.removeProperty('--p');card.classList.toggle('done',on);sw.classList.toggle('on',on);sw.querySelector('.swl').textContent=on?'Eingenommen':'Zum Abhaken wischen';card.querySelector('.main small').textContent=pillSub(md,k);
-    if(on){setTimeout(()=>Motion.burst(b,true),260);toast(medName(md)+' abgehakt');checkBadges()}};
+    if(on){setTimeout(()=>Motion.burst(b,true),260);window.Cosmos?.burst(1.2);toast(medName(md)+' abgehakt');checkBadges()}};
   $$('[data-pill]').forEach(b=>{const sw=b.closest('.swipe');let drag=null,moved=false;
     b.onpointerdown=e=>{if(sw.classList.contains('on'))return;drag={x:e.clientX,max:sw.clientWidth-b.offsetWidth-8};moved=false;b.setPointerCapture(e.pointerId);sw.classList.add('dragging')};
     b.onpointermove=e=>{if(!drag)return;const dx=Math.max(0,Math.min(drag.max,e.clientX-drag.x));if(dx>4)moved=true;b.style.transform=`translateX(${dx}px)`;sw.style.setProperty('--p',(dx/drag.max).toFixed(3));if(dx/drag.max>.5&&!drag.half){drag.half=1;Motion.tick()}};
@@ -662,7 +666,7 @@ const Measure=(()=>{
     const r=await Store.addReading({ts:when.toISOString(),slot:st.slot,sys:v[0],dia:v[1],pulse:v[2]||null,singles,note:st.note.trim(),tags:st.tags.slice()});
     readings.push(r);readings.sort((a,b)=>a.ts<b.ts?-1:1);
     const k=dayKey(when);for(const [id,on] of Object.entries(st.picks||{}))if(on!==isTaken(k,id))await setTaken(k,id,on,st.backfill?when:new Date());
-    Motion.tap(true);Motion.burst($('#mSave'));closeSheet();const back=st.backfill;Motion.go(()=>{view=back?'verlauf':'heute';render()});toast((back?'Nachgetragen: ':'Gespeichert: ')+v[0]+'/'+v[1]);checkBadges();
+    Motion.tap(true);Motion.burst($('#mSave'));window.Cosmos?.burst(1.6);closeSheet();const back=st.backfill;Motion.go(()=>{view=back?'verlauf':'heute';render()});toast((back?'Nachgetragen: ':'Gespeichert: ')+v[0]+'/'+v[1]);checkBadges();
   }
   function backfill(at){start('morgen');stop();let y=at;if(!y){y=addDays(new Date(),-1);y.setHours(7,30,0,0)}if(y>new Date())y=new Date();st.when=y;st.step='quick';st.quick=true;st.backfill=true;draw()}
   return {start,stop,backfill};
