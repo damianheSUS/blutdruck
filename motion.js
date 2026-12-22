@@ -75,5 +75,10 @@ const Motion=(()=>{
       el.innerHTML=[...txt].map((ch,i)=>/\d/.test(ch)?`<span class="odo" aria-hidden="true"><span style="--d:${ch};--t:${(i*70+n*120)}ms">${'0123456789'.split('').map(x=>`<i>${x}</i>`).join('')}</span></span>`:`<span class="odo-s" aria-hidden="true">${ch}</span>`).join('');
       requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('rolled')))});
   }
-  return {go,counters,roll,tap,tick,pop,calm,ink,stagger,burst,countUp};
+  // Farbwelle aus einem Knopf heraus, danach geht es weiter
+  function wipe(from,then){const r=from.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,el=document.createElement('div');el.className='wipe';document.body.append(el);
+    const R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));tap(true);
+    const a=el.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${R}px at ${x}px ${y}px)`}],{duration:420,easing:'cubic-bezier(.7,0,.3,1)',fill:'forwards'});
+    a.finished.then(()=>{then();el.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).finished.then(()=>el.remove())}).catch(()=>{el.remove();then()})}
+  return {go,counters,roll,wipe,tap,tick,pop,calm,ink,stagger,burst,countUp};
 })();

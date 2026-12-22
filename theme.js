@@ -74,7 +74,7 @@ const Theme=(()=>{
     root.toggleAttribute('data-dark',dark);root.dataset.palette=p.key;root.style.colorScheme=dark?'dark':'light';
     root.toggleAttribute('data-hero-light',!dark&&!p.bold);
     icons();
-    document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',dark?getComputedStyle(root).getPropertyValue('--bg').trim()||'#111':'#f4ede4'));
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',dark?'#060607':'#f1f1f3'));
   }
   // App-Symbol in der gewählten Farbe (Home-Bildschirm, Tab, installierte App)
   function drawIcon(size,full){
