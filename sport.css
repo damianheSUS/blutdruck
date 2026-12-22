@@ -1,10 +1,8 @@
 /* =====================================================================
-   Sport: High-Tech-Fitness-Look. Geist für alles, Geist Mono für Etiketten.
+   Sport: High-Tech-Fitness-Look. Inter für alles, ein Schriftsystem mit klaren Stufen.
    Tiefes Schwarz (bzw. kühles Weiß), Leuchtfarbe aus der gewählten Palette,
    Aktivitätsringe, Zonen, Kachel-Raster.
    ===================================================================== */
-@font-face{font-family:"Geist";src:url("vendor/fonts/Geist.woff2") format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:"Geist Mono";src:url("vendor/fonts/GeistMono.woff2") format("woff2");font-weight:100 900;font-display:swap}
 :root{--font:"Geist","Inter",system-ui,sans-serif;--display:"Geist","Inter",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;
   --neon:var(--hero-b);--neon-2:color-mix(in oklab,var(--hero-b) 55%,#fff);--neon-3:color-mix(in oklab,var(--hero-b) 45%,#ffc24a);
   --bg:#f1f1f3!important;--surface:#ffffff!important;--surface-2:#f5f5f7!important;--ink:#0b0b0d!important;--muted:#6e6e76!important;--line:rgba(0,0,0,.07)!important;--hair:rgba(0,0,0,.07);--radius:26px;
@@ -140,31 +138,129 @@ body::before{display:none}
 }
 .rbg{stroke:color-mix(in srgb,var(--rc) 14%,transparent)}
 
-/* Antonio (Damians Wahl) für Titel und Zahlen: schmal, hoch, sportlich */
-@font-face{font-family:"Antonio";src:url("vendor/fonts/Antonio.woff2") format("woff2");font-weight:100 700;font-display:swap}
-:root{--display:"Antonio","Geist",system-ui,sans-serif}
-.sporthead h1,.pagehead h1,.welcome h1,.sheet h2,
-.ringcard .hero-value b,.tile>b,.rl b,.zhead b,.kpis b,.row .val,.week small,.cd,.cmp b,.fx b,.result b,.dial input,.ring b,.bv-num b,.singles span,.tcard b,.minibar b{font-family:var(--display);font-weight:700;letter-spacing:0}
-.sporthead h1{font-size:40px;text-transform:uppercase;line-height:.95}
-.pagehead h1{font-size:60px;text-transform:uppercase;line-height:.9}
-.sheet h2{font-size:30px;text-transform:uppercase}
-.welcome h1{text-transform:uppercase;font-size:clamp(60px,18vw,88px);line-height:.9}
-.ringcard .hero-value b{font-size:78px;line-height:.92}
-.ringcard .hero-value b.dia{font-size:34px}
-.tile>b{font-size:42px}.tile>b small{font-family:var(--mono);font-size:11px;text-transform:uppercase}
-.rl b{font-size:22px}.zhead b{font-size:20px;text-transform:uppercase}
-.kpis b{font-size:40px}.kpis.plain b{font-size:48px}
-.row .val{font-size:26px}
-.result b{font-size:clamp(90px,28vw,120px)}
-.dial input{font-size:50px}
-.ring b{font-size:66px}
-.week.sky small{font-size:17px}
-.cd{font-size:16px}
-/* Zählwerk: Antonio ist höher als 1em, Streifen entsprechend höher, damit nichts abgeschnitten wird */
-:is(.hero-value,.kpis,.result) b[data-roll] .odo{height:1.15em;line-height:1.15;padding:0 .01em}
-:is(.hero-value,.kpis,.result) b[data-roll] .odo i{height:1.15em;line-height:1.15}
-:is(.hero-value,.kpis,.result) b[data-roll].rolled .odo>span{transform:translateY(calc(var(--d)*-1.15em))}
-:is(.hero-value,.kpis,.result) b[data-roll] .odo-s{line-height:1.15}
-.ringcard .hero-value b{font-size:68px}.ringcard .hero-value b.dia{font-size:30px;margin-top:0}
-.ringcenter{gap:8px}.ringcenter .mono{margin-top:2px}
-.kpis.plain b{font-size:40px}
+/* ---------- Ein Schriftsystem: nur Inter ----------
+   Etikett 11/600 versal +6 % · Text 15/400 · Untertitel 13 · Wert S 20 · Wert M 32 · Wert L 64 · Titel 30/40
+   Abstände im 4er-Raster: 8 · 12 · 16 · 20 · 24 · 32 */
+:root{--font:"Inter",system-ui,-apple-system,sans-serif;--display:"Inter",system-ui,-apple-system,sans-serif;--mono:"Inter",system-ui,-apple-system,sans-serif;--gap:12px}
+body{font-family:var(--font);font-feature-settings:"cv11","ss03","tnum";letter-spacing:0}
+.mono,.kicker,.kicker b,.panel-head h2,.panel>h2,.panel-head span,.kpis span,.hero-stats span,.segmented span,.swl,.streak,.steplabel b,.pagehead p,#tabbar button,.zscale,.week span,.result span,.dial>span{font-family:var(--font)!important;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.mono{font-size:11px}
+.panel-head h2,.panel>h2{font-size:12px;font-weight:700;letter-spacing:.06em}
+.panel-head span{font-size:11px;font-weight:600;letter-spacing:.04em}
+#tabbar button{font-size:10px;letter-spacing:.04em}
+.kicker{font-size:11px}.kicker b{font-size:11px;font-weight:800;letter-spacing:.02em}
+/* Werte und Titel */
+h1,h2,.sporthead h1,.pagehead h1,.welcome h1,.sheet h2,.ringcard .hero-value b,.tile>b,.rl b,.zhead b,.kpis b,.row .val,.week small,.cd,.cmp b,.fx b,.result b,.dial input,.ring b,.bv-num b,.singles span,.tcard b,.minibar b,.pillcard b,.rowbtn b{font-family:var(--display);text-transform:none;font-variant-numeric:tabular-nums}
+.sporthead h1{font-size:30px;font-weight:750;letter-spacing:-.03em;line-height:1.1;margin-top:8px}
+.pagehead h1{font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.pagehead p{font-size:11px;margin-top:8px;line-height:1.4}
+.sheet h2{font-size:26px;font-weight:750;letter-spacing:-.03em}
+.welcome h1{font-size:clamp(44px,13vw,60px);font-weight:800;letter-spacing:-.045em;line-height:1}
+.ringcard .hero-value b{font-size:64px;font-weight:800;letter-spacing:-.05em;line-height:.95}
+.ringcard .hero-value b.dia{font-size:26px;font-weight:600;letter-spacing:-.03em;margin-top:2px}
+.tile>b{font-size:34px;font-weight:800;letter-spacing:-.045em}
+.tile>b small{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none}
+.rl b{font-size:20px;font-weight:750;letter-spacing:-.03em}
+.zhead b{font-size:16px;font-weight:700;letter-spacing:-.01em;text-transform:none}
+.kpis b{font-size:32px;font-weight:800;letter-spacing:-.04em}.kpis.plain b{font-size:36px}
+.row .val{font-size:20px;font-weight:750;letter-spacing:-.03em}
+.result b{font-size:clamp(76px,23vw,96px);font-weight:800;letter-spacing:-.055em}
+.dial input{font-size:42px;font-weight:800;letter-spacing:-.04em}
+.ring b{font-size:56px;font-weight:800;letter-spacing:-.04em}
+.week.sky small{font-size:14px;font-weight:750;letter-spacing:-.02em}
+.cd{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.singles span{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.bv-num b{font-weight:800;letter-spacing:-.06em}
+/* Zählwerk: Inter mit Tabellenziffern, Streifen etwas höher als die Ziffer */
+:is(.hero-value,.kpis,.result) b[data-roll] .odo{height:1.1em;line-height:1.1;padding:0}
+:is(.hero-value,.kpis,.result) b[data-roll] .odo i{height:1.1em;line-height:1.1}
+:is(.hero-value,.kpis,.result) b[data-roll].rolled .odo>span{transform:translateY(calc(var(--d)*-1.1em))}
+:is(.hero-value,.kpis,.result) b[data-roll] .odo-s{line-height:1.1;margin:0 .02em}
+/* Abstände */
+.app{padding-left:16px;padding-right:16px}
+.sporthead{padding:calc(16px + env(safe-area-inset-top)) 4px 20px}
+.pagehead{padding:calc(24px + env(safe-area-inset-top)) 4px 20px;align-items:flex-end}
+.hero.ringcard{padding:20px;margin-bottom:var(--gap);border-radius:28px}
+.ringwrap{width:min(100%,276px);margin:0 auto 16px}
+.ringlegend{gap:8px;margin:0 0 16px}
+.rl{padding:10px 4px;border-radius:14px;gap:4px}
+.zones{padding-top:16px}
+.zhead{margin-bottom:12px}
+.btn.go{margin-top:16px}
+.bento{gap:var(--gap);margin-bottom:0}
+.tile{padding:16px;border-radius:22px;min-height:124px;gap:8px}
+.panel{padding:20px;margin-bottom:var(--gap);border-radius:24px}
+#content>.panel+.panel,.bento+.panel,.bento+.kicker{margin-top:var(--gap)}
+.panel-head{margin-bottom:16px}
+.kicker{margin:28px 4px 12px}
+.pillcard{padding:16px 16px 12px}
+.swipe{margin-top:16px;height:56px}
+.pillcard .swipe .check{width:48px;height:48px}
+.swipe.on .check{left:calc(100% - 52px)}
+.swfill{width:calc(56px + var(--p,0)*(100% - 56px))}
+.streak{top:-10px;right:16px;font-size:10.5px;padding:4px 10px}
+.segmented{margin-bottom:var(--gap)}
+.list .row{padding:12px 4px;min-height:56px}
+.chips{gap:8px}.chip{padding:8px 12px 8px 10px;font-size:14px;font-weight:550}
+.field{margin-bottom:16px}.field>label,.field>span{font-size:12px;font-weight:600;letter-spacing:.02em}
+.sheet .lead{margin-bottom:20px}
+.sheet-actions{gap:12px}
+.ringcenter{gap:6px}
+/* Feinschliff nach Durchsicht */
+body{font-feature-settings:"cv11"}
+.ringcard .hero-value b,.tile>b,.rl b,.kpis b,.row .val,.week small,.result b,.dial input,.ring b,.bv-num b,.singles span,.cd,.tcard b,.minibar b,.mono{font-feature-settings:"cv11","tnum"}
+.segmented span{font-size:10.5px;letter-spacing:.02em;white-space:nowrap}
+.segmented label{min-width:0}
+.btn{font-size:15px;font-weight:650;letter-spacing:-.01em}
+.btn.go,.btn.primary{font-weight:700}
+.segmented label{flex:1 1 auto}
+.segmented.five span{padding:9px 6px}
+
+/* ================= Noch krasser ================= */
+/* Bühne: Rasterlinien und Neon-Schein hinter allem */
+[data-dark] body{background:
+  radial-gradient(120% 60% at 50% -10%,color-mix(in oklab,var(--neon) 30%,transparent),transparent 60%),
+  linear-gradient(color-mix(in oklab,var(--ink) 4%,transparent) 1px,transparent 1px) 0 0/100% 32px,
+  linear-gradient(90deg,color-mix(in oklab,var(--ink) 4%,transparent) 1px,transparent 1px) 0 0/32px 100%,
+  var(--bg);background-attachment:fixed}
+/* Begrüßung: Name riesig */
+.sporthead h1{font-size:60px;font-weight:900;letter-spacing:-.055em;line-height:.88;text-transform:uppercase;margin-top:10px}
+.sporthead h1 small{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em;text-transform:none;color:var(--muted);margin-bottom:8px}
+[data-dark] .sporthead h1{text-shadow:0 0 40px color-mix(in oklab,var(--neon) 45%,transparent)}
+.pagehead h1{font-size:56px;font-weight:900;letter-spacing:-.055em;line-height:.9}
+.pagehead h1::after{content:".";color:var(--neon)}
+/* Ringkarte: Neon-Kante und Schein */
+.hero.ringcard{border:1px solid color-mix(in oklab,var(--neon) 35%,var(--line));box-shadow:0 40px 90px -40px var(--neon),inset 0 1px 0 color-mix(in oklab,#fff 8%,transparent)}
+.ringwrap{width:min(100%,300px)}
+.rfg{filter:drop-shadow(0 0 10px var(--rc))}
+.ringcard .hero-value b{font-size:74px;font-weight:900;letter-spacing:-.065em;line-height:.9}
+.ringcard .hero-value b.dia{font-size:30px;font-weight:700}
+[data-dark] .ringcard .hero-value b:not(.dia){text-shadow:0 0 34px color-mix(in oklab,var(--neon) 70%,transparent)}
+.rl b{font-size:24px;font-weight:850}
+/* Kacheln: fettere Zahlen, eine Neon-Kachel */
+.tile>b{font-size:44px;font-weight:900;letter-spacing:-.06em}
+.tile.hot{background:linear-gradient(145deg,var(--neon),color-mix(in oklab,var(--neon) 55%,#000));border-color:transparent;color:#fff;box-shadow:0 24px 50px -24px var(--neon)}
+.tile.hot .mono,.tile.hot b small{color:rgba(255,255,255,.8)}
+.tile.hot .flame{filter:drop-shadow(0 0 12px rgba(255,200,80,.9))}
+.kicker b{color:var(--neon)}
+.kpis b{font-size:40px;font-weight:900;letter-spacing:-.055em}.kpis.plain b{font-size:44px}
+.row .val{font-weight:850}
+.week.sky small{font-weight:850}
+/* Messen und Ergebnis */
+.result b{font-size:clamp(92px,28vw,118px);font-weight:900;letter-spacing:-.07em}
+[data-dark] .result b{text-shadow:0 0 50px color-mix(in oklab,var(--neon) 60%,transparent)}
+.ring b{font-size:68px;font-weight:900;letter-spacing:-.06em}
+.dial input{font-size:48px;font-weight:900;letter-spacing:-.05em}
+.sheet h2{font-size:30px;font-weight:850;letter-spacing:-.04em}
+.welcome h1{font-weight:900;letter-spacing:-.06em}
+/* Plus-Knopf pulsiert leicht */
+@keyframes fabglow{50%{box-shadow:0 0 0 8px color-mix(in oklab,var(--neon) 18%,transparent),0 10px 40px -4px var(--neon)}}
+#tabbar .fab{animation:fabglow 2.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#tabbar .fab{animation:none}}
+/* Größen so, dass nichts anstößt */
+.ringcard .hero-value b{font-size:64px}
+.ringcard .hero-value b.dia{font-size:26px}
+.result b{font-size:clamp(80px,24vw,100px)}
+.kpis b{font-size:36px}.kpis.plain b{font-size:40px}
+.segmented.five span{font-size:10px;letter-spacing:.01em;padding:9px 3px}
+.kpis b{font-size:32px;white-space:nowrap}.kpis.plain b{font-size:40px}

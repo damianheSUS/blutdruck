@@ -158,7 +158,7 @@ function todayView(){
   const ringSvg=`<svg class="rings" viewBox="0 0 200 200" aria-hidden="true">${rings.map((r,i)=>{const R=90-i*17;return `<circle class="rbg r${i}" cx="100" cy="100" r="${R}"/>${r[1]>0?`<circle class="rfg r${i}" cx="100" cy="100" r="${R}" pathLength="100" style="--p:${(r[1]*100).toFixed(1)};--d:${i*160}ms"/>`:''}`}).join('')}</svg>`;
   const ms7=last7.slice(-7),spark=ms7.length>1?(()=>{const lo=Math.min(...ms7.map(r=>r.sys))-4,hi=Math.max(...ms7.map(r=>r.sys))+4;return ms7.map((r,i)=>(i/(ms7.length-1)*100).toFixed(1)+','+(34-(r.sys-lo)/(hi-lo)*30).toFixed(1)).join(' ')})():'';
   const pulse=ref?.pulse,st2=prefs.meds.length?Math.max(...prefs.meds.map(x=>intakeStreak(x.id))):0;
-  return `<header class="sporthead"><div><span class="mono">${now.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').toUpperCase()} ${fmtDM(now)} <i></i> TAG ${dayOfYear(now)}</span><h1>${greetWord()}${first?', '+first:''}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
+  return `<header class="sporthead"><div><span class="mono">${now.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').toUpperCase()} ${fmtDM(now)} <i></i> TAG ${dayOfYear(now)}</span><h1>${first?`<small>${greetWord()},</small>${esc(first)}`:greetWord()}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
   <section class="hero ringcard ${jr?jr.key:'none'}" aria-label="Heute">
    <div class="ringwrap">${ringSvg}
     <div class="ringcenter">${ref?`<div class="hero-value" data-big="${ref.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(ref)} mmHg"><b data-roll>${ref.sys}</b><b class="dia" data-roll>${ref.dia}</b></div><span class="mono">${m?'HEUTE '+timeOf(m.ts):'ZULETZT '+fmtDM(ref.ts)}</span>`:`<div class="ringempty"><b>–</b><span class="mono">NOCH KEIN WERT</span></div>`}</div>
@@ -171,7 +171,7 @@ function todayView(){
    <div class="tile"><span class="mono">Ø ${daily?'7 TAGE':'ZULETZT'}</span><b>${avgVal(last7)}</b>${spark?`<svg class="spark" viewBox="0 0 100 36" preserveAspectRatio="none"><polyline points="${spark}" pathLength="1"/></svg>`:''}${trendChip(tr)}</div>
    <div class="tile"><span class="mono">IM ZIEL</span><b>${last7.length?Math.round(inT/last7.length*100):'–'}<small>%</small></b><div class="dots">${last7.map(r=>`<i class="${inTarget(r)?'ok':'warn'}"></i>`).join('')}</div></div>
    <div class="tile pulse" style="--beat:${(60/(pulse||64)).toFixed(2)}s"><span class="mono">PULS</span><b>${pulse||'–'}<small>bpm</small></b>${icon('heart','ico hb')}</div>
-   <div class="tile"><span class="mono">SERIE</span><b>${st2}<small>${st2===1?'Tag':'Tage'}</small></b><span class="flame" aria-hidden="true">${st2>=3?'🔥':'💊'}</span></div>
+   <div class="tile hot"><span class="mono">SERIE</span><b>${st2}<small>${st2===1?'Tag':'Tage'}</small></b><span class="flame" aria-hidden="true">${st2>=3?'🔥':'💊'}</span></div>
   </div>
   ${mwCard(W)}
   <div class="kicker"><b>01</b>${prefs.meds.length>1?'Medikamente':'Tablette'}</div>
