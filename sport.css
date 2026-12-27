@@ -353,11 +353,6 @@ body{font-feature-settings:"cv11"}
 #tabbar .fab .ico{width:28px;height:28px;stroke-width:2.6;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 @keyframes orb{50%{box-shadow:0 0 0 6px #08080a,0 0 46px 8px color-mix(in oklab,var(--neon) 80%,transparent),inset 0 -6px 14px rgba(0,0,0,.35)}}
 #tabbar .fab:active{transform:scale(.9)}
-:root:not([data-dark]) #tabbar{background:linear-gradient(#fff,#fff) padding-box,conic-gradient(from var(--spin),color-mix(in oklab,var(--neon) 15%,transparent),var(--neon),color-mix(in oklab,var(--neon) 15%,transparent) 30%,transparent 50%,color-mix(in oklab,var(--neon) 15%,transparent) 70%,var(--neon-2),color-mix(in oklab,var(--neon) 15%,transparent)) border-box;box-shadow:0 20px 40px -14px rgba(0,0,0,.3),0 0 30px -14px var(--neon)}
-:root:not([data-dark]) #tabbar button{color:rgba(0,0,0,.42)}
-:root:not([data-dark]) #tabbar button.active{color:#000}
-:root:not([data-dark]) #tabbar button.active .ico{color:var(--neon)}
-:root:not([data-dark]) #tabbar .fab{box-shadow:0 0 0 6px #fff,0 0 30px 2px color-mix(in oklab,var(--neon) 60%,transparent)!important}
 @media (prefers-reduced-motion:reduce){#tabbar,#tabbar .fab-wrap::before,#tabbar .fab{animation:none}}
 #content{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 
