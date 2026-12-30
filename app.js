@@ -159,23 +159,24 @@ function todayView(){
   const ref=m||(rest&&prev)||null,jr=ref&&judge(ref);
   const medsT=prefs.meds.filter(x=>isTaken(k,x.id)).length,wkN=morningsBetween(addDays(today(),-6),today()).length,wkGoal=every()?Math.ceil(7/every()):wkN||1;
   const rings=[['Messung',m?1:0,m?'1/1':'0/1'],['Tablette',prefs.meds.length?medsT/prefs.meds.length:0,prefs.meds.length?medsT+'/'+prefs.meds.length:'–'],['Woche',Math.min(1,wkN/wkGoal),wkN+'/'+wkGoal]];
-  const ringSvg=`<svg class="rings" viewBox="0 0 200 200" aria-hidden="true">${rings.map((r,i)=>{const R=97-i*7;return `<circle class="rbg r${i}" cx="100" cy="100" r="${R}"/>${r[1]>0?`<circle class="rfg r${i}" cx="100" cy="100" r="${R}" pathLength="100" style="--p:${(r[1]*100).toFixed(1)};--d:${i*160}ms"/>`:''}`}).join('')}</svg>`;
+  const wkP=Math.min(1,wkN/wkGoal),ang=wkP*360;
+  const ringSvg=`<svg class="rings soft" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="liq" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc-hi)"/><stop offset="1" style="stop-color:var(--acc)"/></linearGradient></defs><circle class="rtrack" cx="100" cy="100" r="86"/>${[0,90,180,270].map(d=>`<line class="rtick" x1="100" y1="22" x2="100" y2="30" transform="rotate(${d} 100 100)"/>`).join('')}${wkP>0?`<circle class="rfg rliq" cx="100" cy="100" r="86" pathLength="100" style="--p:${(wkP*100).toFixed(1)};--d:0ms"/><circle class="rknob" cx="${(100+86*Math.cos(ang*Math.PI/180)).toFixed(1)}" cy="${(100+86*Math.sin(ang*Math.PI/180)).toFixed(1)}" r="7"/>`:''}</svg>`;
   const ms7=last7.slice(-7),spark=ms7.length>1?(()=>{const lo=Math.min(...ms7.map(r=>r.sys))-4,hi=Math.max(...ms7.map(r=>r.sys))+4;return ms7.map((r,i)=>(i/(ms7.length-1)*100).toFixed(1)+','+(34-(r.sys-lo)/(hi-lo)*30).toFixed(1)).join(' ')})():'';
   const pulse=ref?.pulse,st2=prefs.meds.length?Math.max(...prefs.meds.map(x=>intakeStreak(x.id))):0;
-  return `<header class="sporthead"><div><span class="mono">${now.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').toUpperCase()} ${fmtDM(now)} <i></i> TAG ${dayOfYear(now)}</span><h1>${first?`<small>${greetWord()},</small>${esc(first)}`:greetWord()}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
+  return `<header class="sporthead"><div><span class="mono">${now.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')} ${fmtDM(now)} <i></i> Tag ${dayOfYear(now)}</span><h1>${first?`<small>${greetWord()},</small>${esc(first)}`:greetWord()}</h1></div><button class="iconbtn" data-go="settings" aria-label="Einstellungen">${icon('gear')}</button></header>
   <section class="hero ringcard ${jr?jr.key:'none'}" aria-label="Heute" style="--energy:${ref?zoneIx(ref):1}">
    <div class="ringwrap">${ringSvg}
-    <div class="ringcenter">${ref?`<div class="hero-value" data-big="${ref.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(ref)} mmHg"><b data-roll>${ref.sys}</b><b class="dia" data-roll>${ref.dia}</b></div><span class="mono">${m?'HEUTE '+timeOf(m.ts):'ZULETZT '+fmtDM(ref.ts)}</span>`:`<div class="ringempty"><b>–</b><span class="mono">NOCH KEIN WERT</span></div>`}</div>
+    <div class="ringcenter">${ref?`<div class="hero-value" data-big="${ref.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(ref)} mmHg"><b data-roll>${ref.sys}</b><b class="dia" data-roll>${ref.dia}</b></div><span class="mono">${m?'Heute '+timeOf(m.ts):'Zuletzt '+fmtDM(ref.ts)}</span>`:`<div class="ringempty"><b>–</b><span class="mono">Noch kein Wert</span></div>`}</div>
    </div>
    <div class="ringlegend">${rings.map((r,i)=>`<div class="rl r${i}"><i></i><span class="mono">${r[0]}</span><b>${r[2]}</b></div>`).join('')}</div>
    ${ref?zones(ref):''}
    ${!m?`<button class="btn go big" data-measure="morgen">${icon('pulse')}${rest&&prev?'Trotzdem jetzt messen':'Morgenmessung starten'}</button>`:''}
   </section>
   <div class="bento">
-   <div class="tile"><span class="mono">Ø ${daily?'7 TAGE':'ZULETZT'}</span><b>${avgVal(last7)}</b>${spark?`<svg class="spark" viewBox="0 0 100 36" preserveAspectRatio="none"><polyline points="${spark}" pathLength="1"/></svg>`:''}${trendChip(tr)}</div>
-   <div class="tile"><span class="mono">IM ZIEL</span><b>${last7.length?Math.round(inT/last7.length*100):'–'}<small>%</small></b><div class="dots">${last7.map(r=>`<i class="${inTarget(r)?'ok':'warn'}"></i>`).join('')}</div></div>
-   <div class="tile pulse" style="--beat:${(60/(pulse||64)).toFixed(2)}s"><span class="mono">PULS</span><b>${pulse||'–'}<small>bpm</small></b>${icon('heart','ico hb')}</div>
-   <div class="tile hot"><span class="mono">SERIE</span><b>${st2}<small>${st2===1?'Tag':'Tage'}</small></b><span class="flame" aria-hidden="true">${st2>=3?'🔥':'💊'}</span></div>
+   <div class="tile"><span class="mono">Ø ${daily?'7 Tage':'Zuletzt'}</span><b>${avgVal(last7)}</b>${spark?`<svg class="spark" viewBox="0 0 100 36" preserveAspectRatio="none"><polyline points="${spark}" pathLength="1"/></svg>`:''}${trendChip(tr)}</div>
+   <div class="tile"><span class="mono">Im Ziel</span><b>${last7.length?Math.round(inT/last7.length*100):'–'}<small>%</small></b><div class="dots">${last7.map(r=>`<i class="${inTarget(r)?'ok':'warn'}"></i>`).join('')}</div></div>
+   <div class="tile pulse" style="--beat:${(60/(pulse||64)).toFixed(2)}s"><span class="mono">Puls</span><b>${pulse||'–'}<small>bpm</small></b>${icon('heart','ico hb')}</div>
+   <div class="tile hot"><span class="mono">Serie</span><b>${st2}<small>${st2===1?'Tag':'Tage'}</small></b><span class="flame" aria-hidden="true">${st2>=3?'🔥':'💊'}</span></div>
   </div>
   ${mwCard(W)}
   <div class="kicker"><b>01</b>${prefs.meds.length>1?'Medikamente':'Tablette'}</div>
@@ -199,7 +200,7 @@ function mwCard(W){
 const zoneIx=r=>{const i=ZONES.findIndex(z=>r.sys<z[1]&&r.dia<z[2]);return i<0?4:i};
 const ZONES=[['Optimal',120,80],['Normal',130,85],['Hoch-normal',140,90],['Grad 1',160,100],['Grad 2+',999,999]];
 function zones(r){const zi=ZONES.findIndex(z=>r.sys<z[1]&&r.dia<z[2]),z=zi<0?4:zi;
-  return `<div class="zones" style="--z:${z}"><div class="zhead"><span class="mono">ZONE ${z+1}</span><b>${ZONES[z][0]}</b></div><div class="zbar">${ZONES.map((x,i)=>`<i class="z${i}${i===z?' on':''}" style="--i:${i}"></i>`).join('')}</div><div class="zscale mono"><span>&lt;120</span><span>130</span><span>140</span><span>160</span><span>160+</span></div></div>`}
+  return `<div class="zones" style="--z:${z}"><div class="zhead"><span class="mono">Zone ${z+1}</span><b>${ZONES[z][0]}</b></div><div class="zbar">${ZONES.map((x,i)=>`<i class="z${i}${i===z?' on':''}" style="--i:${i}"></i>`).join('')}</div><div class="zscale mono"><span>&lt;120</span><span>130</span><span>140</span><span>160</span><span>160+</span></div></div>`}
 function bigNum(r){return `<div class="hero-value poster-num" data-big="${r.id}" role="button" tabindex="0" aria-label="Groß anzeigen: ${val(r)} mmHg"><b data-roll>${r.sys}</b><b class="dia" data-roll>/${r.dia}</b><span>mmHg</span></div>`}
 // Skala 90–180 systolisch mit Zielbereich und springendem Zeiger
 function gauge(r){const P=v=>Math.max(0,Math.min(100,(v-90)/90*100)).toFixed(1);
